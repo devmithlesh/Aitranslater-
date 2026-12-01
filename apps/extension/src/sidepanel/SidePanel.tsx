@@ -1,4 +1,4 @@
-import { RefreshCw, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_EXPLAIN_LANGUAGE,
@@ -8,14 +8,13 @@ import {
   explainLanguageLabel,
   isExplainLanguage,
   type ExplainLanguage,
-  type ExplainRequest,
   type ExplainResponse,
 } from '@verba/shared';
 import { connectionStatus, StatusDot } from '../components/ConnectionStatus';
 import { localError } from '../components/errors';
 import { openOptions } from '../components/navigation';
 import { LogoMark } from '../components/Logo';
-import { Button, IconButton } from '../components/ui/Button';
+import { IconButton } from '../components/ui/Button';
 import { CopyButton } from '../components/ui/CopyButton';
 import { ErrorMessage } from '../components/ui/ErrorMessage';
 import { fieldClass } from '../components/ui/fieldClass';
@@ -24,11 +23,14 @@ import { Skeleton, Spinner } from '../components/ui/Spinner';
 import { useExtensionState } from '../hooks/useExtensionState';
 import { useStoredValue } from '../hooks/useStoredValue';
 import { EXPLAIN_LANGUAGE_KEY, type PendingExplain } from '../shared/explain';
-import { callApi, type ExtensionError } from '../shared/messages';
+import type { ExtensionError } from '../shared/messages';
 import { ExplanationText } from './ExplanationText';
+import { explainOnce } from './explainOnce';
 import { usePendingExplain } from './usePendingExplain';
 
 const PREVIEW_CHARS = 300;
+/** Wait before asking, so stepping through the language list does not spend a credit on every language passed. */
+const LANGUAGE_SETTLE_MS = 400;
 
 const QUICK_OPTIONS: readonly SegmentOption<ExplainLanguage>[] = EXPLAIN_QUICK_LANGUAGES.map(
   (value): SegmentOption<ExplainLanguage> => ({ value, label: explainLanguageLabel(value) }),
@@ -68,9 +70,8 @@ export function SidePanel() {
   const requestSeq = useRef(0);
 
   const status = connectionStatus(state);
-  const connected = state?.connected === true;
 
-  // Runs when the selection, the language or an explicit "Explain again" changes.
+  // Runs when the selection or the language changes, or on Retry after an error.
   // Responses from superseded requests are dropped via the sequence check and the cleanup.
   useEffect(() => {
     if (!languageLoaded || !pending) return;
@@ -78,18 +79,20 @@ export function SidePanel() {
     const key = requestKey(pending, language, nonce);
     setView({ key, status: 'loading' });
 
-    const body: ExplainRequest = { text: pending.text, language };
-    callApi<ExplainResponse>('POST', '/explain', body)
-      .then((res) => {
-        if (id !== requestSeq.current) return;
-        setView(res.ok ? { key, status: 'done', data: res.data } : { key, status: 'error', error: res.error });
-      })
-      .catch(() => {
-        if (id !== requestSeq.current) return;
-        setView({ key, status: 'error', error: localError('Verba did not respond. Try again.') });
-      });
+    const timer = setTimeout(() => {
+      explainOnce(pending, language)
+        .then((res) => {
+          if (id !== requestSeq.current) return;
+          setView(res.ok ? { key, status: 'done', data: res.data } : { key, status: 'error', error: res.error });
+        })
+        .catch(() => {
+          if (id !== requestSeq.current) return;
+          setView({ key, status: 'error', error: localError('Verba did not respond. Try again.') });
+        });
+    }, LANGUAGE_SETTLE_MS);
 
     return () => {
+      clearTimeout(timer);
       requestSeq.current += 1;
     };
   }, [pending, language, languageLoaded, nonce]);
@@ -146,7 +149,7 @@ export function SidePanel() {
           </label>
         </div>
 
-        {!pending && <EmptyState connected={connected} hasState={state !== null} />}
+        {!pending && <EmptyState />}
 
         {pending && (
           <>
@@ -156,11 +159,22 @@ export function SidePanel() {
               {(!current || current.status === 'loading') && <LoadingCard language={language} />}
 
               {current?.status === 'error' && (
-                <ErrorMessage error={current.error} onRetry={rerun} />
+                <div className="space-y-2">
+                  {/* Retrying cannot help once today's credits are gone. */}
+                  <ErrorMessage
+                    error={current.error}
+                    onRetry={current.error.code === 'CREDIT_LIMIT_REACHED' ? undefined : rerun}
+                  />
+                  {current.error.code === 'CREDIT_LIMIT_REACHED' && state?.connected === false && (
+                    <p className="text-[12px] leading-5 text-muted">
+                      Click the Verba icon in the toolbar and choose Sign in. It is free.
+                    </p>
+                  )}
+                </div>
               )}
 
               {current?.status === 'done' && (
-                <ResultCard data={current.data} onAgain={rerun} />
+                <ResultCard data={current.data} />
               )}
             </div>
           </>
@@ -170,7 +184,7 @@ export function SidePanel() {
   );
 }
 
-function EmptyState({ connected, hasState }: { connected: boolean; hasState: boolean }) {
+function EmptyState() {
   return (
     <div className="space-y-3 rounded-xl border border-dashed border-border bg-surface p-4 text-center">
       <p className="text-[13.5px] leading-6 text-fg">
@@ -180,11 +194,6 @@ function EmptyState({ connected, hasState }: { connected: boolean; hasState: boo
       <p className="text-[12px] leading-5 text-subtle">
         Works on websites, social media, PDFs and files opened in Chrome.
       </p>
-      {hasState && !connected && (
-        <div className="pt-1 text-left">
-          <ErrorMessage error={{ code: 'NOT_CONNECTED', message: 'Connect Verba to use Explain.' }} compact />
-        </div>
-      )}
     </div>
   );
 }
@@ -235,16 +244,13 @@ function LoadingCard({ language }: { language: ExplainLanguage }) {
   );
 }
 
-function ResultCard({ data, onAgain }: { data: ExplainResponse; onAgain: () => void }) {
+function ResultCard({ data }: { data: ExplainResponse }) {
   const origin = [data.provider, data.model].filter(Boolean).join(' · ');
   return (
     <section aria-label="Explanation" className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-3 shadow-card">
       <ExplanationText text={data.result} />
       <div className="flex flex-wrap items-center gap-2">
         <CopyButton text={data.result} label="Copy" />
-        <Button variant="outline" size="sm" icon={RefreshCw} onClick={onAgain} aria-label="Explain again">
-          Explain again
-        </Button>
       </div>
       {origin && <p className="text-[11px] text-subtle">Answered by {origin}</p>}
     </section>

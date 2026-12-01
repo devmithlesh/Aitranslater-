@@ -116,7 +116,12 @@ export async function fetchBackend(
 }
 
 /** The only calls a signed-out visitor may make. Each prompt uses one of the few free ones per day. */
-const GUEST_CALLS: ReadonlySet<string> = new Set(['POST /translate-variants', 'POST /write', 'POST /reply-variants']);
+const GUEST_CALLS: ReadonlySet<string> = new Set([
+  'POST /translate-variants',
+  'POST /write',
+  'POST /reply-variants',
+  'POST /explain',
+]);
 
 /** Signed-out use: the free daily prompts. "GET /me" is answered with the visitor's remaining prompts. */
 async function callAsGuest(method: HttpMethod, path: string, body?: unknown): Promise<Result<unknown>> {

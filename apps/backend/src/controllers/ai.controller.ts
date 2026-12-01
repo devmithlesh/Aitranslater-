@@ -50,8 +50,11 @@ export function createAiController(services: Services) {
 
     explain: asyncHandler(async (req, res) => {
       const request = parseOrThrow(explainSchema, req.body);
+      const auth = getAuth(res);
       res.json(
-        await services.ai.explain({ userId: LOCAL_USER_ID, client: getClientKind(req), request, signal: requestSignal(res) }),
+        await withCredit(auth, () =>
+          services.ai.explain({ userId: auth.userId, client: getClientKind(req), request, signal: requestSignal(res) }),
+        ),
       );
     }),
 

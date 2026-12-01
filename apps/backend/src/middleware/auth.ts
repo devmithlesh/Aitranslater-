@@ -78,6 +78,7 @@ const USER_ROUTES: readonly RouteRule[] = [
   { method: 'POST', path: '/translate-variants' },
   { method: 'POST', path: '/write' },
   { method: 'POST', path: '/reply-variants' },
+  { method: 'POST', path: '/explain' },
   { method: 'POST', path: '/feedback' },
   { method: 'GET', path: '/settings' },
   { method: 'PUT', path: '/settings' },
@@ -90,6 +91,7 @@ const GUEST_ROUTES: readonly RouteRule[] = [
   { method: 'POST', path: '/translate-variants' },
   { method: 'POST', path: '/write' },
   { method: 'POST', path: '/reply-variants' },
+  { method: 'POST', path: '/explain' },
   { method: 'GET', path: '/guest/credits' },
 ];
 

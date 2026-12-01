@@ -67,7 +67,7 @@ describe('guest access (5 free prompts a day without an account)', () => {
     expect(blocked.status).toBe(429);
   });
 
-  it('only opens the three prompt routes to visitors', async () => {
+  it('only opens the four prompt routes to visitors', async () => {
     mockGemini();
     for (const [method, path] of [
       ['get', '/api/me'],
@@ -75,7 +75,6 @@ describe('guest access (5 free prompts a day without an account)', () => {
       ['get', '/api/stats'],
       ['post', '/api/feedback'],
       ['post', '/api/translate'],
-      ['post', '/api/explain'],
       ['get', '/api/admin/users'],
     ] as const) {
       const res = await request(h.app)[method](path).set(GUEST).send({ text: 'hello', message: 'a long enough feedback' });

@@ -196,7 +196,7 @@ export default function GuidePage() {
 
         <Section id="free" title="Free prompts and sign-in">
           <p>
-            Without an account you get 5 free prompts a day for Translate, Ask AI and Reply. The counter at the top of
+            Without an account you get 5 free prompts a day for Translate, Ask AI, Reply and Explain. The counter at the top of
             the popup shows how many are left. When they are used up, sign in or create a free account to continue.
             Signing in with Google takes one click.
           </p>

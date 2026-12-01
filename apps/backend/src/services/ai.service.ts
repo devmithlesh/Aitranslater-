@@ -98,7 +98,8 @@ export class AiService {
     const { userId, client, request, signal } = args;
     const language = request.language ?? DEFAULT_EXPLAIN_LANGUAGE;
     const prompt = buildExplainPrompt({ text: request.text, language });
-    const result = await this.generateText(userId, prompt, request.text, 0.4, signal);
+    // Users and visitors have no AI keys of their own, so the admin's provider chain serves the call.
+    const result = await this.generateText(LOCAL_USER_ID, prompt, request.text, 0.4, signal);
     await this.activity.record({ userId, client, type: 'assistant', languages: [], chars: request.text.length });
     return { result: result.value, ...this.meta(result) };
   }
