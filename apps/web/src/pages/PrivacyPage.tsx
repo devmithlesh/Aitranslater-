@@ -46,8 +46,10 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong className="text-fg">Text you send to the AI:</strong> only what you submit with Translate, Ask,
-              Explain or Reply, or what is in the text box when you press Translate in the popup or use the translate
-              shortcut. It is not saved (see &quot;No history on our servers&quot; below).
+              Explain or Reply: the text in the box when you press Translate in the popup or use the translate shortcut,
+              text you highlight and choose to explain (with the popup or by right-clicking &quot;Explain with
+              Verba&quot;), and, when you click the Verba button in an email thread, the last email of that thread so
+              replies can be drafted. It is not saved (see &quot;No history on our servers&quot; below).
             </li>
             <li>
               <strong className="text-fg">Pictures:</strong> a screenshot you paste into Ask AI is sent to the AI model so
@@ -76,6 +78,16 @@ export default function PrivacyPage() {
               <strong className="text-fg">History and Saved in the extension:</strong> the extension can keep your recent
               results, and the ones you star, in your browser on your own device. They are never sent to Verba. You can
               turn this off or clear it in the extension's settings, and uninstalling the extension removes it.
+            </li>
+            <li>
+              <strong className="text-fg">Explanations in the side panel:</strong> an explanation you asked for is kept
+              in your browser for the current browsing session, so reopening the panel does not ask the AI again. It is
+              removed when you close the browser and is never sent to Verba.
+            </li>
+            <li>
+              <strong className="text-fg">Stored in your browser:</strong> the website and the extension keep your
+              sign-in, theme and on-device preferences (such as the languages you picked last) in your browser so you
+              stay signed in. Signing out removes the sign-in.
             </li>
             <li>
               <strong className="text-fg">Listen:</strong> reading a result aloud uses your browser's own voice on your
@@ -108,9 +120,26 @@ export default function PrivacyPage() {
           <p>
             The extension runs on the pages you visit only to remember which text box you last typed in, and to show a
             small Verba button in the message box on webmail sites such as Gmail and Outlook. It does not read, record
-            or send anything until you act: open the Verba popup, press Translate, or use the translate shortcut. Then it
-            reads the text of that one box, sends it for translation, and writes the result back into the box. It does
-            not collect your browsing history, and it skips password and payment fields.
+            or send anything until you act:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              When you open the Verba popup, it reads the text box you were typing in and any text you highlighted on
+              the page, to fill the Translate box and offer Explain and Reply. If you are signed in and the box has
+              text, that text is translated right away. Highlighted text is sent only when you press Explain or Reply.
+            </li>
+            <li>
+              When you press Translate or use the translate shortcut, it sends the text of that one box for translation
+              and can write the result back into the box.
+            </li>
+            <li>
+              When you click the Verba button in an email thread, it reads the last email of that thread and sends it to
+              draft replies to it.
+            </li>
+            <li>When you right-click highlighted text and choose &quot;Explain with Verba&quot;, it sends that text.</li>
+          </ul>
+          <p>
+            It does not collect your browsing history, and it skips password and payment fields.
           </p>
         </Section>
 
