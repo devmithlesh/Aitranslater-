@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Verba: Hindi English Translator & AI Writing Assistant",
   "short_name": "Verba",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "description": "Hindi to English translator, Hinglish support, smart replies and an AI assistant that reads screenshots.",
   "minimum_chrome_version": "127",
   "icons": {
