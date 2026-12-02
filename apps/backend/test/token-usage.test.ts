@@ -148,6 +148,34 @@ describe('OpenAI-compatible token extraction', () => {
     expect(out.text).toBe('Hi');
   });
 
+  it('gives gpt-oss reasoning models a low thinking level and room to think on Groq', async () => {
+    let sent: Record<string, unknown> = {};
+    mockFetch((url, init) => {
+      if (!url.includes('api.groq.test')) return unexpectedUrl(url);
+      sent = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return jsonResponse({ model: 'openai/gpt-oss-120b', choices: [{ message: { content: 'OK' } }] });
+    });
+    const out = await provider.generate(
+      { system: 's', prompt: 'p', maxTokens: 20, signal },
+      { ...cfg, model: 'openai/gpt-oss-120b' },
+    );
+    expect(out.text).toBe('OK');
+    expect(sent.reasoning_effort).toBe('low');
+    expect(sent.max_tokens).toBe(20 + 1024);
+  });
+
+  it('leaves other models unchanged', async () => {
+    let sent: Record<string, unknown> = {};
+    mockFetch((url, init) => {
+      if (!url.includes('api.groq.test')) return unexpectedUrl(url);
+      sent = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return jsonResponse({ model: 'test-model', choices: [{ message: { content: 'Hi' } }] });
+    });
+    await provider.generate({ system: 's', prompt: 'p', maxTokens: 20, signal }, cfg);
+    expect(sent.reasoning_effort).toBeUndefined();
+    expect(sent.max_tokens).toBe(20);
+  });
+
   it('reports no tokens when usage is missing or invalid', async () => {
     reply({});
     expect((await provider.generate({ system: 's', prompt: 'p', signal }, cfg)).tokens).toBeUndefined();

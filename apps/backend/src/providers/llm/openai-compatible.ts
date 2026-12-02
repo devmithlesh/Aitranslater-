@@ -6,6 +6,14 @@ import type { HttpOptions } from '../http';
 import { ProviderError, tokenCount } from '../types';
 import type { GenerateInput, LlmProvider, ResolvedProviderConfig } from '../types';
 
+/**
+ * Reasoning models (OpenAI's open-weight gpt-oss) think before they answer, and that thinking counts toward
+ * max_tokens. Our budgets are sized for the answer alone, so these models get extra room; otherwise the thinking
+ * can use the whole budget and the answer comes back empty.
+ */
+const REASONING_MODEL = /(^|\/)gpt-oss/i;
+const REASONING_TOKEN_ALLOWANCE = 1024;
+
 /** One client for every OpenAI-compatible chat endpoint (Groq, OpenRouter, OpenAI, Ollama, custom). */
 export function createOpenAiCompatibleProvider(id: LlmProviderId, http: HttpOptions): LlmProvider {
   const descriptor = getProviderDescriptor(id);
@@ -46,8 +54,11 @@ export function createOpenAiCompatibleProvider(id: LlmProviderId, http: HttpOpti
         headers['X-Title'] = 'Verba';
       }
 
+      const reasoning = REASONING_MODEL.test(model);
       const base = {
         model,
+        // Groq's gpt-oss accepts a thinking level: "low" is plenty for translation and keeps answers fast.
+        ...(reasoning && id === 'groq' ? { reasoning_effort: 'low' } : {}),
         messages: [
           { role: 'system', content: input.system },
           {
@@ -64,7 +75,8 @@ export function createOpenAiCompatibleProvider(id: LlmProviderId, http: HttpOpti
           },
         ],
         temperature: input.temperature ?? 0.3,
-        max_tokens: input.maxTokens,
+        max_tokens:
+          input.maxTokens !== undefined && reasoning ? input.maxTokens + REASONING_TOKEN_ALLOWANCE : input.maxTokens,
       };
       const send = (body: Record<string, unknown>) =>
         requestJson({
