@@ -6,16 +6,16 @@ import {
   type TranslateVariantsResponse,
   type UserSettings,
 } from '@verba/shared';
-import { ArrowLeftRight, CornerDownLeft, Eraser, ExternalLink, KeyRound, Languages } from 'lucide-react';
+import { ArrowLeftRight, Check, CornerDownLeft, Copy, Eraser, ExternalLink, KeyRound, Languages, Maximize2, Minimize2, Square, Star, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { localError } from '../../components/errors';
 import { LanguageSelect } from '../../components/LanguageSelect';
 import { openDashboard } from '../../components/navigation';
-import { Badge, Kbd } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { CopyButton } from '../../components/ui/CopyButton';
+import { Badge } from '../../components/ui/Badge';
+import { Button, IconButton } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { copyToClipboard } from '../../components/ui/CopyButton';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
-import { fieldClass } from '../../components/ui/fieldClass';
 import { cn } from '../../components/ui/cn';
 import { Skeleton } from '../../components/ui/Spinner';
 import { isString } from '../../hooks/guards';
@@ -24,7 +24,16 @@ import { useStoredValue } from '../../hooks/useStoredValue';
 import { callApi, type ExtensionError } from '../../shared/messages';
 import { useGuest } from '../shared/guest';
 import { MicButton, SpeechNotice } from '../shared/MicButton';
+import { useSpeak } from '../shared/useSpeak';
 import { useSpeechInput } from '../shared/speech';
+import {
+  addHistoryEntry,
+  claimRestore,
+  setSaved,
+  useHistory,
+  type HistoryEntry,
+  type RestoreRequest,
+} from '../history/historyStore';
 import { insertIntoField, readFocusedField, readPageSelection, type FocusedField } from './pageBridgeClient';
 import { CreditLimitNotice, CreditsLine, readResetsAt } from './CreditsLine';
 import { useCredits } from './useCredits';
@@ -36,9 +45,15 @@ const VARIANT_STORAGE_KEY = 'verba.popup.variant';
 const DEFAULT_TARGET = 'en';
 const DEFAULT_SOURCE = 'hi';
 const NO_FAVORITES: readonly string[] = [];
+/** Same limit the history store applies to each saved field. Used to find the matching entry. */
+const HISTORY_TEXT_LIMIT = 4000;
 
+/** How the history store normalises text before saving it. */
+const storedText = (value: string) => value.trim().slice(0, HISTORY_TEXT_LIMIT);
 
 interface Translation {
+  /** The source text the request used (trimmed). */
+  input: string;
   /** The source language the request used ("auto" when it was detected). */
   sourceLang: string;
   /** The target language the request used. Results are labelled with this, not with the current select value. */
@@ -56,10 +71,12 @@ export interface TranslatorViewProps {
   settings: UserSettings | null;
   /** False while another tab is showing: the microphone must not keep typing into a box nobody can see. */
   active?: boolean;
+  /** A history entry the user opened. Loads it into the box; never translates by itself. */
+  restore?: RestoreRequest;
 }
 
 /** Prefilled from the focused text box on the page, translates it into several tones, and inserts the chosen one back. */
-export function TranslatorView({ settings, active = true }: TranslatorViewProps) {
+export function TranslatorView({ settings, active = true, restore }: TranslatorViewProps) {
   const favorites = settings?.favoriteLanguages ?? NO_FAVORITES;
   const uid = useId();
 
@@ -77,12 +94,17 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
   const [inserting, setInserting] = useState(false);
   const [insertError, setInsertError] = useState<string | null>(null);
   const [dashboardFailed, setDashboardFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const { credits, refresh: refreshCredits } = useCredits();
   const guest = useGuest();
+  const { entries: historyEntries, enabled: historyOn } = useHistory();
+  const reading = useSpeak();
 
   /** Latest request id. Responses to older requests are ignored. */
   const requestSeq = useRef(0);
   const autoRan = useRef(false);
+  const latestRestore = useRef(restore);
 
   const trimmed = text.trim();
   const tooLong = text.length > MAX_INPUT_CHARS;
@@ -118,15 +140,21 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
         return;
       }
       setRanKey(`${sourceText}|${from}|${lang}`);
-      setView({ kind: 'done', translation: { sourceLang: from, targetLang: lang, data: res.data } });
+      setView({ kind: 'done', translation: { input: sourceText, sourceLang: from, targetLang: lang, data: res.data } });
+      // Kept on this device only (history store). Does nothing when history is turned off.
+      void addHistoryEntry({ kind: 'translate', input: sourceText, output: res.data.variants[0].text, from, to: lang });
     },
     [refreshCredits],
   );
 
   const stopSpeech = speech.abort;
+  const stopReading = reading.stop;
   useEffect(() => {
-    if (!active) stopSpeech();
-  }, [active, stopSpeech]);
+    if (!active) {
+      stopSpeech();
+      stopReading();
+    }
+  }, [active, stopSpeech, stopReading]);
 
   // Read the focused text box once on open.
   useEffect(() => {
@@ -156,9 +184,30 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
     }
   }, [field, targetLoaded, target, source, run, guest.isGuest]);
 
+  // Loads a history entry into the box when the parent asks for it. Never starts a translation.
+  useEffect(() => {
+    latestRestore.current = restore;
+  });
+  const restoreNonce = restore?.nonce;
+  useEffect(() => {
+    const request = latestRestore.current;
+    if (!request || !claimRestore(request.nonce)) return;
+    stopSpeech();
+    stopReading();
+    requestSeq.current++;
+    setText(request.input);
+    if (request.from) setSource(request.from);
+    if (request.to) setTarget(request.to);
+    setView({ kind: 'idle' });
+    setRanKey('');
+    setInsertError(null);
+    // Only a new request (nonce) should load the box again.
+  }, [restoreNonce, stopSpeech, stopReading, setTarget]);
+
   function translate() {
     if (!canTranslate) return;
     speech.abort();
+    reading.stop();
     void run(trimmed, source, target);
   }
 
@@ -168,6 +217,7 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
   /** Starts fresh: empties the box, drops the result and ignores any request still in flight. */
   function clearAll() {
     speech.abort();
+    reading.stop();
     requestSeq.current++;
     setText('');
     setView({ kind: 'idle' });
@@ -196,26 +246,70 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
       return;
     }
     // Never leave the user with nothing: keep the text on the clipboard so they can paste it.
-    let copied = false;
+    let copiedToClipboard = false;
     try {
       await navigator.clipboard.writeText(variantText);
-      copied = true;
+      copiedToClipboard = true;
     } catch {
-      copied = false;
+      copiedToClipboard = false;
     }
-    setInsertError(copied ? `${res.reason} The text is copied, so you can paste it yourself.` : res.reason);
+    setInsertError(copiedToClipboard ? `${res.reason} The text is copied, so you can paste it yourself.` : res.reason);
     setInserting(false);
+  }
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copyResult(variantText: string) {
+    if (await copyToClipboard(variantText)) setCopied(true);
   }
 
   const activeTranslation = view.kind === 'done' ? view.translation : null;
   const variants = activeTranslation?.data.variants ?? [];
   const activeVariant = variants.find((v) => v.style === selectedStyle) ?? variants[0] ?? null;
 
+  /** The saved-history entry for what is on screen: this source text and this tone. */
+  const currentEntry: HistoryEntry | undefined =
+    activeTranslation && activeVariant
+      ? historyEntries.find(
+          (e) =>
+            e.kind === 'translate' &&
+            e.input === storedText(activeTranslation.input) &&
+            e.output === storedText(activeVariant.text) &&
+            e.from === activeTranslation.sourceLang &&
+            e.to === activeTranslation.targetLang,
+        )
+      : undefined;
+
+  async function toggleSaved() {
+    if (!activeTranslation || !activeVariant) return;
+    if (currentEntry) {
+      await setSaved(currentEntry.id, !currentEntry.saved);
+      return;
+    }
+    // Shown on a tone that was not saved automatically: add it already saved.
+    await addHistoryEntry(
+      {
+        kind: 'translate',
+        input: activeTranslation.input,
+        output: activeVariant.text,
+        from: activeTranslation.sourceLang,
+        to: activeTranslation.targetLang,
+      },
+      { saved: true },
+    );
+  }
+
   // Only worth a line when the text came from the page. No generic tips: the box and the footer already say it.
   const hint: ReactNode =
     field && !field.info.guessed && field.info.text.trim() ? (
       <p className="truncate text-[11.5px] text-muted">From the box on {field.info.site}</p>
     ) : null;
+
+  const hasContent = text.length > 0 || view.kind !== 'idle';
 
   return (
     <div className="min-w-0 space-y-3">
@@ -224,6 +318,42 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
           <div className="min-w-0 flex-1">{hint}</div>
           <CreditsLine credits={credits} />
         </div>
+      )}
+
+      <div
+        className={cn(
+          'min-w-0 rounded-2xl border bg-surface shadow-card transition-colors focus-within:ring-2 focus-within:ring-brand/20',
+          tooLong ? 'border-danger/60' : 'border-border focus-within:border-brand/50',
+        )}
+      >
+        <textarea
+          aria-label="Text to translate"
+          value={text}
+          placeholder="Type or paste text to translate…"
+          rows={4}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              translate();
+            }
+          }}
+          className="block w-full resize-none bg-transparent px-3 pt-3 text-[13px] leading-5 text-fg placeholder:text-subtle focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+        />
+        <div className="flex items-center justify-between gap-2 px-2 pb-2">
+          <div className="flex items-center gap-1.5">
+            <MicButton speech={speech} getBase={() => text} disabled={view.kind === 'loading'} />
+            {hasContent && <IconButton icon={Eraser} label="Clear" onClick={clearAll} />}
+          </div>
+          <span className={cn('text-[10.5px] tabular-nums', tooLong ? 'text-danger' : 'text-subtle')}>
+            {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+          </span>
+        </div>
+      </div>
+      {tooLong && (
+        <p className="text-[11.5px] text-danger">
+          Text is too long to translate. Keep it under {MAX_INPUT_CHARS.toLocaleString()} characters.
+        </p>
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
@@ -266,54 +396,12 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
         </div>
       </div>
 
-      <div>
-        <textarea
-          aria-label="Text to translate"
-          value={text}
-          placeholder="Type or paste text to translate…"
-          rows={4}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              translate();
-            }
-          }}
-          className={cn(fieldClass, 'resize-none leading-5', tooLong && 'border-danger/60')}
-        />
-        {(text.length > 0 || view.kind !== 'idle') && (
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={clearAll}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-            >
-              <Eraser size={12} aria-hidden /> Clear
-            </button>
-            <span className={cn('text-[10.5px] tabular-nums', tooLong ? 'text-danger' : 'text-subtle')}>
-              {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
-            </span>
-          </div>
-        )}
-      </div>
-      {tooLong && (
-        <p className="text-[11.5px] text-danger">
-          Text is too long to translate. Keep it under {MAX_INPUT_CHARS.toLocaleString()} characters.
-        </p>
-      )}
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1 text-[11px] text-subtle" aria-hidden>
-          <Kbd>Ctrl</Kbd>
-          <Kbd>Enter</Kbd>
+      <Button icon={Languages} fullWidth loading={view.kind === 'loading'} disabled={!canTranslate} onClick={translate}>
+        <span className="flex-1 text-left">Translate</span>
+        <span aria-hidden className="ml-auto rounded-md bg-white/15 px-1.5 py-0.5 text-[10.5px] font-medium">
+          Ctrl + Enter
         </span>
-        <div className="flex items-center gap-2">
-          <MicButton speech={speech} getBase={() => text} disabled={view.kind === 'loading'} />
-          <Button icon={Languages} loading={view.kind === 'loading'} disabled={!canTranslate} onClick={translate}>
-            Translate
-          </Button>
-        </div>
-      </div>
+      </Button>
       <SpeechNotice speech={speech} />
 
       <div aria-live="polite" className="min-w-0 space-y-3">
@@ -351,46 +439,90 @@ export function TranslatorView({ settings, active = true }: TranslatorViewProps)
         )}
 
         {activeTranslation && activeVariant && (
-          <section aria-label="Translations" className="animate-slide-up min-w-0 space-y-3">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex min-h-5 items-center justify-between gap-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">What it means</h3>
-                {activeTranslation.data.detectedSourceLang && (
-                  <Badge tone="brand" className="min-w-0 truncate">
-                    {languageName(activeTranslation.data.detectedSourceLang)}
-                    {activeTranslation.data.romanized ? ' · romanized' : ''}
-                  </Badge>
-                )}
+          <section aria-label="Translations" className="animate-slide-up min-w-0">
+            <Card padding="sm" className="space-y-3">
+              <div className="flex min-h-7 items-center justify-between gap-2">
+                <h3 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                  {`Translation (${languageName(activeTranslation.targetLang)})`}
+                </h3>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IconButton
+                    icon={copied ? Check : Copy}
+                    label={copied ? 'Copied' : 'Copy translation'}
+                    onClick={() => void copyResult(activeVariant.text)}
+                  />
+                  {reading.supported && (
+                    <IconButton
+                      icon={reading.speaking ? Square : Volume2}
+                      label={reading.speaking ? 'Stop reading' : 'Listen'}
+                      aria-pressed={reading.speaking}
+                      onClick={() => reading.toggle(activeVariant.text, activeTranslation.targetLang)}
+                    />
+                  )}
+                  <IconButton
+                    icon={expanded ? Minimize2 : Maximize2}
+                    label={expanded ? 'Collapse text' : 'Expand text'}
+                    aria-pressed={expanded}
+                    onClick={() => setExpanded((value) => !value)}
+                  />
+                  {historyOn && (
+                    <IconButton
+                      icon={Star}
+                      label={currentEntry?.saved ? 'Remove from saved' : 'Save translation'}
+                      active={currentEntry?.saved ?? false}
+                      aria-pressed={currentEntry?.saved ?? false}
+                      className={currentEntry?.saved ? '[&>svg]:fill-current' : undefined}
+                      onClick={() => void toggleSaved()}
+                    />
+                  )}
+                </div>
               </div>
-              <p className="break-words text-[12.5px] leading-5 text-muted">{activeTranslation.data.meaning}</p>
-            </div>
 
-            <VariantTabs
-              variants={variants}
-              activeStyle={activeVariant.style}
-              onSelect={setSelectedStyle}
-              idPrefix={`${uid}-variants`}
-              lang={activeTranslation.targetLang}
-            />
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex min-h-5 items-center justify-between gap-2">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">What it means</h3>
+                  {activeTranslation.data.detectedSourceLang && (
+                    <Badge tone="brand" className="min-w-0 truncate">
+                      {languageName(activeTranslation.data.detectedSourceLang)}
+                      {activeTranslation.data.romanized ? ' · romanized' : ''}
+                    </Badge>
+                  )}
+                </div>
+                <p className="break-words text-[12.5px] leading-5 text-muted">{activeTranslation.data.meaning}</p>
+              </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <CopyButton text={activeVariant.text} />
+              {/* Collapsed by default: caps the tone text height without changing VariantTabs' props. */}
+              <div
+                className={cn(
+                  'min-w-0',
+                  !expanded && '[&_[role=tabpanel]]:max-h-40 [&_[role=tabpanel]]:overflow-y-auto',
+                )}
+              >
+                <VariantTabs
+                  variants={variants}
+                  activeStyle={activeVariant.style}
+                  onSelect={(style) => {
+                    reading.stop();
+                    setSelectedStyle(style);
+                  }}
+                  idPrefix={`${uid}-variants`}
+                  lang={activeTranslation.targetLang}
+                />
+              </div>
+
               {field && (
-                <Button
-                  icon={CornerDownLeft}
-                  loading={inserting}
-                  disabled={inserting}
-                  onClick={() => void insert(activeVariant.text)}
-                >
-                  Insert
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Button icon={CornerDownLeft} loading={inserting} disabled={inserting} onClick={() => void insert(activeVariant.text)}>
+                    Insert
+                  </Button>
+                </div>
               )}
-            </div>
-            {insertError && (
-              <p role="alert" className="break-words text-[12px] text-danger">
-                {insertError}
-              </p>
-            )}
+              {insertError && (
+                <p role="alert" className="break-words text-[12px] text-danger">
+                  {insertError}
+                </p>
+              )}
+            </Card>
           </section>
         )}
       </div>

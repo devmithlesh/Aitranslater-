@@ -1,10 +1,14 @@
 import '@fontsource-variable/inter';
 import '../styles/pages.css';
+import { startTheme } from '../lib/theme';
 import { Mic } from 'lucide-react';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LogoMark } from '../components/Logo';
 import { Button } from '../components/ui/Button';
+
+// Light, dark or the OS setting, as chosen in Verba settings.
+startTheme();
 
 type Status = 'asking' | 'granted' | 'denied';
 

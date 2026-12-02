@@ -15,5 +15,6 @@ export function createAdminRouter(services: Services): Router {
   router.put('/admin/config', ctrl.updateConfig);
   router.get('/admin/usage', ctrl.usage);
   router.get('/admin/feedback', ctrl.feedback);
+  router.patch('/admin/feedback/:id', ctrl.updateFeedback);
   return router;
 }

@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient, SupabaseClientOptions } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { FEEDBACK_CATEGORIES, type CustomAssistant, type UserSettings } from '@verba/shared';
+import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES, type FeedbackStatus, type CustomAssistant, type UserSettings } from '@verba/shared';
 import { LOCAL_USER_ID } from '../middleware/auth';
+import { notConfigured } from '../utils/errors';
 import { pruneCreditDays } from './file-storage';
 import type {
   ActivityAggregates,
@@ -87,6 +88,8 @@ const feedbackRowSchema = z.object({
   client: z.enum(['web', 'extension']),
   version: z.string().nullable(),
   created_at: z.string(),
+  // Absent until the status column is added (see schema.sql): read as "open".
+  status: z.enum(FEEDBACK_STATUSES).optional().catch(undefined),
 });
 
 const creditRowSchema = z.object({
@@ -464,7 +467,36 @@ export class SupabaseStorage implements Storage {
       client: row.client,
       version: row.version,
       createdAt: new Date(row.created_at).toISOString(),
+      status: row.status ?? 'open',
     }));
+  }
+
+  async setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean> {
+    const { data, error } = await this.client.from('feedback').update({ status }).eq('id', id).select('id');
+    // The status column is added by supabase/schema.sql; say so instead of failing with a vague error.
+    if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+      throw notConfigured('Feedback status needs a database update: run supabase/schema.sql once in the Supabase SQL editor.');
+    }
+    assertNoError(error, 'setFeedbackStatus');
+    return (data ?? []).length > 0;
+  }
+
+  async getFeedback(id: string): Promise<FeedbackRecord | undefined> {
+    const { data, error } = await this.client.from('feedback').select('*').eq('id', id).limit(1);
+    assertNoError(error, 'getFeedback');
+    const row = data?.[0];
+    if (!row) return undefined;
+    const parsed = feedbackRowSchema.parse(row);
+    return {
+      id: parsed.id,
+      userId: parsed.user_id,
+      category: parsed.category,
+      message: parsed.message,
+      client: parsed.client,
+      version: parsed.version,
+      createdAt: new Date(parsed.created_at).toISOString(),
+      status: parsed.status ?? 'open',
+    };
   }
 
   async getCredits(userId: string): Promise<CreditLedger | undefined> {

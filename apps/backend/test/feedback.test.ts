@@ -150,3 +150,39 @@ describe('GET /api/admin/feedback', () => {
     expect((await request(h.app).get('/api/admin/feedback').set({ 'X-Verba-Guest': 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })).status).toBe(401);
   });
 });
+
+describe('PATCH /api/admin/feedback/:id', () => {
+  let h: Harness;
+
+  beforeEach(async () => {
+    h = await createHarness();
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await h.close();
+  });
+
+  it('starts every message as open and lets the admin move it along', async () => {
+    const { token } = await createUserAccount(h.app, {});
+    await request(h.app).post('/api/feedback').set({ Authorization: `Bearer ${token}` }).send({ message: 'please add export', category: 'idea' });
+    const [first] = (await request(h.app).get('/api/admin/feedback').set(AUTH)).body.items;
+    expect(first.status).toBe('open');
+
+    const moved = await request(h.app).patch(`/api/admin/feedback/${first.id}`).set(AUTH).send({ status: 'in_progress' });
+    expect(moved.status).toBe(200);
+    expect(moved.body).toMatchObject({ id: first.id, status: 'in_progress', message: 'please add export' });
+
+    await request(h.app).patch(`/api/admin/feedback/${first.id}`).set(AUTH).send({ status: 'resolved' });
+    expect((await request(h.app).get('/api/admin/feedback').set(AUTH)).body.items[0].status).toBe('resolved');
+  });
+
+  it('rejects an unknown status or message, and normal accounts', async () => {
+    const { token } = await createUserAccount(h.app, {});
+    await request(h.app).post('/api/feedback').set({ Authorization: `Bearer ${token}` }).send({ message: 'something broke' });
+    const [first] = (await request(h.app).get('/api/admin/feedback').set(AUTH)).body.items;
+    expect((await request(h.app).patch(`/api/admin/feedback/${first.id}`).set(AUTH).send({ status: 'done' })).status).toBe(400);
+    expect((await request(h.app).patch('/api/admin/feedback/nope').set(AUTH).send({ status: 'resolved' })).status).toBe(404);
+    expect((await request(h.app).patch(`/api/admin/feedback/${first.id}`).set({ Authorization: `Bearer ${token}` }).send({ status: 'resolved' })).status).toBe(403);
+  });
+});

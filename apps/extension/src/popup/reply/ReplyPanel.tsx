@@ -6,7 +6,7 @@ import {
   type ReplyVariantsResponse,
   type UserSettings,
 } from '@verba/shared';
-import { CornerDownLeft, ExternalLink, KeyRound, RefreshCw } from 'lucide-react';
+import { CheckCircle2, CornerDownLeft, ExternalLink, KeyRound, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { localError } from '../../components/errors';
 import { LanguageSelect } from '../../components/LanguageSelect';
@@ -18,6 +18,7 @@ import { fieldClass } from '../../components/ui/fieldClass';
 import { cn } from '../../components/ui/cn';
 import { Skeleton } from '../../components/ui/Spinner';
 import { callApi, type ExtensionError } from '../../shared/messages';
+import { addHistoryEntry } from '../history/historyStore';
 import { CreditLimitNotice, CreditsLine, readResetsAt } from '../translator/CreditsLine';
 import { useCredits } from '../translator/useCredits';
 import { VariantTabs } from '../translator/VariantTabs';
@@ -112,6 +113,7 @@ export function ReplyPanel({ message, settings, open = true, closeAfterInsert = 
       }
       setRanKey(`${intentText ?? ''}|${targetLang}`);
       setView({ kind: 'done', replies: { targetLang, data: res.data } });
+      void addHistoryEntry({ kind: 'reply', input: sent, output: res.data.variants[0].text });
     },
     [sent, refreshCredits, clearInsertError],
   );
@@ -161,7 +163,7 @@ export function ReplyPanel({ message, settings, open = true, closeAfterInsert = 
   }, [open, view.kind, field, activeText, insertQuietly, closeAfterInsert]);
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-3">
       <div className="flex min-h-4 items-center justify-between gap-2">
         {truncated ? (
           <p className="min-w-0 flex-1 text-[11px] text-subtle">
@@ -218,7 +220,10 @@ export function ReplyPanel({ message, settings, open = true, closeAfterInsert = 
             />
 
             {autoAdded && (
-              <p className="text-[11.5px] text-success">Added to the message box. Pick another tone to swap it.</p>
+              <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-success">
+                <CheckCircle2 size={14} aria-hidden />
+                Added to the message box. Pick another tone to swap it.
+              </p>
             )}
 
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -246,7 +251,9 @@ export function ReplyPanel({ message, settings, open = true, closeAfterInsert = 
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="min-w-0 space-y-2">
+      <form onSubmit={onSubmit} className="min-w-0 space-y-2.5 border-t border-border pt-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-subtle">Change the reply</p>
+
         <div className="space-y-1">
           <label htmlFor={intentId} className="block text-[12px] font-medium text-fg">
             What do you want to say? <span className="font-normal text-subtle">(optional)</span>
@@ -258,7 +265,7 @@ export function ReplyPanel({ message, settings, open = true, closeAfterInsert = 
             maxLength={REPLY_INTENT_MAX_LENGTH}
             placeholder="e.g. yes, I'll be there in 5 minutes"
             onChange={(e) => setIntent(e.target.value)}
-            className={cn(fieldClass, 'h-8 py-1 text-[12.5px]')}
+            className={cn(fieldClass, 'h-9 rounded-xl py-0 text-[13px]')}
           />
         </div>
 

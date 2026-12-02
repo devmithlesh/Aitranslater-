@@ -59,7 +59,7 @@ export function VariantTabs({ variants, activeStyle, onSelect, idPrefix, lang }:
       <div
         role="tablist"
         aria-label="Translation tones"
-        className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-2 p-0.5"
+        className="-mx-0.5 flex max-w-full gap-1.5 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {variants.map((variant, index) => {
           const selected = index === activeIndex;
@@ -79,8 +79,8 @@ export function VariantTabs({ variants, activeStyle, onSelect, idPrefix, lang }:
               onClick={() => onSelect(variant.style)}
               onKeyDown={onKeyDown}
               className={cn(
-                'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12px] font-medium transition-all duration-150',
-                selected ? 'bg-surface text-fg shadow-card' : 'text-muted hover:text-fg',
+                'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+                selected ? 'border-brand/30 bg-brand-soft text-brand' : 'border-border text-muted hover:text-fg',
               )}
             >
               {entry && <Icon name={entry.icon} size={13} strokeWidth={2} />}
@@ -95,12 +95,12 @@ export function VariantTabs({ variants, activeStyle, onSelect, idPrefix, lang }:
         id={panelId}
         aria-labelledby={tabId(active.style)}
         tabIndex={0}
-        className="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3 shadow-card focus:outline-none focus:ring-2 focus:ring-brand/20"
+        className="min-w-0 space-y-2 rounded-xl bg-surface-2/60 px-3 py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
       >
         <p
           lang={lang}
           dir={rtl ? 'rtl' : 'ltr'}
-          className="select-text whitespace-pre-line break-words text-[13.5px] leading-6 text-fg"
+          className="select-text whitespace-pre-line break-words text-[14px] leading-6 text-fg"
         >
           {active.text}
         </p>

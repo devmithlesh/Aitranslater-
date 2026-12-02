@@ -1,7 +1,7 @@
 import { FEEDBACK_CATEGORIES, FEEDBACK_MESSAGE_MAX_LENGTH, type FeedbackCategory, type FeedbackRequest } from '@verba/shared';
 import { ArrowLeft, CheckCircle2, Send } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { Button } from '../../components/ui/Button';
+import { Button, IconButton } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { cn } from '../../components/ui/cn';
 import { fieldClass } from '../../components/ui/fieldClass';
@@ -54,10 +54,12 @@ export function FeedbackPanel({ onBack }: FeedbackPanelProps) {
   if (sent) {
     return (
       <div role="status" className="flex flex-col items-center gap-3 px-4 py-8 text-center animate-fade-in">
-        <CheckCircle2 size={36} className="text-success" aria-hidden />
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft">
+          <CheckCircle2 size={24} className="text-success" aria-hidden />
+        </span>
         <div className="space-y-1">
           <p className="text-[14px] font-semibold text-fg">Thank you!</p>
-          <p className="text-[12.5px] text-muted">Your feedback reached the Verba team. It helps us improve.</p>
+          <p className="text-[13px] leading-5 text-muted">Your feedback reached the Verba team. It helps us improve.</p>
         </div>
         <Button variant="outline" onClick={onBack}>
           Back to Verba
@@ -67,20 +69,13 @@ export function FeedbackPanel({ onBack }: FeedbackPanelProps) {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="min-w-0 space-y-4 p-4">
+    <form onSubmit={(e) => void submit(e)} className="min-w-0 space-y-3 p-3">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          <ArrowLeft size={16} aria-hidden />
-        </button>
-        <h2 className="text-[14px] font-semibold text-fg">Help us improve Verba</h2>
+        <IconButton icon={ArrowLeft} label="Back" onClick={onBack} />
+        <h2 className="text-[15px] font-semibold text-fg">Help us improve Verba</h2>
       </div>
 
-      <p className="text-[12.5px] leading-5 text-muted">
+      <p className="text-[13px] leading-5 text-muted">
         Tell us what you would like to see, or what did not work. Hindi, English or Hinglish, anything is fine.
       </p>
 
@@ -93,9 +88,9 @@ export function FeedbackPanel({ onBack }: FeedbackPanelProps) {
             aria-checked={category === value}
             onClick={() => setCategory(value)}
             className={cn(
-              'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+              'h-7 rounded-full border px-3 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
               category === value
-                ? 'border-brand/40 bg-brand-soft text-brand'
+                ? 'border-brand/30 bg-brand-soft text-brand'
                 : 'border-border bg-surface text-muted hover:border-border-strong hover:text-fg',
             )}
           >
@@ -116,9 +111,9 @@ export function FeedbackPanel({ onBack }: FeedbackPanelProps) {
           autoFocus
           placeholder="What can we do better?"
           onChange={(e) => setMessage(e.target.value)}
-          className={cn(fieldClass, 'resize-none leading-5')}
+          className={cn(fieldClass, 'resize-none rounded-2xl leading-5')}
         />
-        <div className="text-right text-[10.5px] tabular-nums text-subtle">
+        <div className="text-right text-[11.5px] tabular-nums text-subtle">
           {message.length.toLocaleString()} / {FEEDBACK_MESSAGE_MAX_LENGTH.toLocaleString()}
         </div>
       </div>

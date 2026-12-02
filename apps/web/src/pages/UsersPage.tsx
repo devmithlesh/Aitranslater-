@@ -1,140 +1,195 @@
 import type { UserView } from '@verba/shared';
-import { Trash2, UserPlus, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, useToast } from '@/components/ui';
+import { Plus, Search, Users, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+  useToast,
+} from '@/components/ui';
 import { AddUserForm } from '@/features/admin/AddUserForm';
+import { DeleteUserDialog } from '@/features/admin/DeleteUserDialog';
+import type { UserAction } from '@/features/admin/UserActionsMenu';
+import { UsersList, type BusyUser } from '@/features/admin/UsersList';
 import { TemporaryPasswordReveal, type RevealedPassword } from '@/features/admin/TemporaryPasswordReveal';
-import { errorMessage, useDeleteUserMutation, useUsersQuery } from '@/store/api';
-import { formatNumber, formatRelative } from '@/utils/format';
+import {
+  byUsage,
+  filterUsers,
+  summarizeUsers,
+  USER_FILTER_OPTIONS,
+  type UserFilter,
+} from '@/features/admin/usersView';
+import {
+  errorMessage,
+  useDeleteUserMutation,
+  useMeQuery,
+  useResetUserPasswordMutation,
+  useUpdateUserMutation,
+  useUsersQuery,
+} from '@/store/api';
+import { formatNumber } from '@/utils/format';
 
-/** Heaviest users first: today, then this month. */
-function byUsage(a: UserView, b: UserView): number {
-  return b.usedToday - a.usedToday || b.usedThisMonth - a.usedThisMonth;
+function StatCard({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <Card className="p-4">
+      <dt className="text-[12.5px] text-subtle">{label}</dt>
+      <dd className="mt-1 text-[22px] font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
+    </Card>
+  );
 }
 
 export default function UsersPage() {
   const users = useUsersQuery();
-  const [removeUser, { isLoading: deleting }] = useDeleteUserMutation();
+  const me = useMeQuery();
+  const [resetPassword, resetState] = useResetUserPasswordMutation();
+  const [updateUser, updateState] = useUpdateUserMutation();
+  const [removeUser, deleteState] = useDeleteUserMutation();
   const toast = useToast();
+
   const [adding, setAdding] = useState(false);
   const [revealed, setRevealed] = useState<RevealedPassword | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UserView | null>(null);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<UserFilter>('all');
+  const revealRef = useRef<HTMLDivElement>(null);
 
-  const rows = useMemo(() => (users.data ? [...users.data].sort(byUsage) : []), [users.data]);
+  const selfId = me.data?.userId ?? null;
+  const loaded = users.data !== undefined;
+  const statValue = (n: number) => (loaded ? formatNumber(n) : '—');
 
-  async function deleteUser(user: UserView) {
+  const summary = useMemo(() => summarizeUsers(users.data ?? []), [users.data]);
+  const rows = useMemo(
+    () => filterUsers([...(users.data ?? [])].sort(byUsage), search, filter),
+    [users.data, search, filter],
+  );
+  const filtersActive = search.trim() !== '' || filter !== 'all';
+
+  // Keep the one-time password in view when it is issued from a row far down the list.
+  useEffect(() => {
+    if (revealed) revealRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [revealed]);
+
+  const busy: BusyUser | null = resetState.isLoading
+    ? { id: resetState.originalArgs ?? '', action: 'reset' }
+    : updateState.isLoading
+      ? { id: updateState.originalArgs?.id ?? '', action: 'toggle-disabled' }
+      : deleteState.isLoading
+        ? { id: deleteState.originalArgs ?? '', action: 'delete' }
+        : null;
+
+  async function handleReset(user: UserView) {
+    try {
+      const result = await resetPassword(user.id).unwrap();
+      // Drop the password from RTK Query's mutation state right away; only component state keeps it.
+      resetState.reset();
+      setRevealed({ name: result.user.name, password: result.temporaryPassword });
+      toast.success(`Password reset for ${user.name}`, 'Copy the new temporary password now.');
+    } catch (err) {
+      toast.error(`Could not reset ${user.name}'s password`, errorMessage(err));
+    }
+  }
+
+  async function handleToggleDisabled(user: UserView) {
+    const disabled = !user.disabled;
+    try {
+      await updateUser({ id: user.id, patch: { disabled } }).unwrap();
+      toast.success(disabled ? `${user.name} disabled` : `${user.name} enabled`);
+    } catch (err) {
+      toast.error(`Could not ${disabled ? 'disable' : 'enable'} ${user.name}`, errorMessage(err));
+    }
+  }
+
+  async function confirmDelete() {
+    const user = pendingDelete;
+    if (!user) return;
     try {
       await removeUser(user.id).unwrap();
-      setConfirmingId(null);
+      setPendingDelete(null);
       toast.success(`${user.name} deleted`);
     } catch (err) {
-      setConfirmingId(null);
+      setPendingDelete(null);
       toast.error(`Could not delete ${user.name}`, errorMessage(err));
     }
   }
 
-  let content;
+  function handleAction(user: UserView, action: UserAction) {
+    // The signed-in admin's own row never offers actions (the server rejects them anyway).
+    if (user.id === selfId) return;
+    switch (action) {
+      case 'reset':
+        void handleReset(user);
+        break;
+      case 'toggle-disabled':
+        void handleToggleDisabled(user);
+        break;
+      case 'delete':
+        setPendingDelete(user);
+        break;
+    }
+  }
+
+  const closeDelete = useCallback(() => setPendingDelete(null), []);
+
+  let content: ReactNode;
   if (users.isError && !users.data) {
     content = <ErrorState error={users.error} onRetry={() => void users.refetch()} />;
   } else if (!users.data) {
     content = (
-      <div className="space-y-3" aria-busy aria-label="Loading users">
-        {[0, 1, 2].map((i) => (
-          <Card key={i} className="space-y-3 p-5">
-            <Skeleton className="h-4 w-1/4" />
-            <Skeleton className="h-10 w-full rounded-xl" />
-          </Card>
+      <Card className="divide-y divide-border" aria-busy aria-label="Loading users">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3 p-4">
+            <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-3.5 w-1/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
         ))}
-      </div>
+      </Card>
     );
-  } else if (rows.length === 0) {
+  } else if (users.data.length === 0) {
     content = (
       <Card>
         <EmptyState icon={Users} title="No users yet — add one to share your Verba server." />
       </Card>
     );
+  } else if (rows.length === 0) {
+    content = (
+      <Card>
+        <EmptyState
+          icon={Search}
+          title="No users match"
+          description="Try a different name, email or filter."
+          action={
+            filtersActive ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('all');
+                }}
+              >
+                Clear search and filter
+              </Button>
+            ) : undefined
+          }
+        />
+      </Card>
+    );
   } else {
     content = (
-      <Card className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-[14px]">
-          <thead className="border-b border-border text-[12.5px] text-subtle">
-            <tr>
-              <th scope="col" className="px-4 py-3 font-medium">
-                User
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Today
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                This month
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Last used
-              </th>
-              <th scope="col" className="px-4 py-3">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.map((user) => {
-              const isAdmin = user.role === 'admin';
-              const confirming = confirmingId === user.id;
-              return (
-                <tr key={user.id} className="align-middle">
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="break-words font-semibold text-fg">{user.name}</span>
-                      {isAdmin && <Badge tone="brand">Admin</Badge>}
-                      {user.disabled && (
-                        <Badge tone="danger" dot>
-                          Disabled
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="break-all text-[13px] text-muted">{user.email}</div>
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-fg">
-                    {formatNumber(user.usedToday)}
-                    {user.effectiveLimit !== null && (
-                      <span className="text-muted"> / {formatNumber(user.effectiveLimit)}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-fg">{formatNumber(user.usedThisMonth)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-muted">{formatRelative(user.lastUsedAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    {isAdmin ? (
-                      <span className="text-muted" aria-label="No actions for admins">
-                        —
-                      </span>
-                    ) : confirming ? (
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button variant="danger" size="sm" loading={deleting} onClick={() => void deleteUser(user)}>
-                          Confirm
-                        </Button>
-                        <Button variant="ghost" size="sm" disabled={deleting} onClick={() => setConfirmingId(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={Trash2}
-                        className="text-danger hover:text-danger"
-                        disabled={deleting}
-                        onClick={() => setConfirmingId(user.id)}
-                      >
-                        Delete
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </Card>
+      <>
+        {users.isError && (
+          <ErrorState compact error={users.error} onRetry={() => void users.refetch()} className="mb-3" />
+        )}
+        <UsersList users={rows} selfId={selfId} busy={busy} onAction={handleAction} />
+      </>
     );
   }
 
@@ -147,7 +202,7 @@ export default function UsersPage() {
         actions={
           <Button
             variant={adding ? 'outline' : 'primary'}
-            icon={UserPlus}
+            icon={adding ? X : Plus}
             aria-expanded={adding}
             onClick={() => setAdding((open) => !open)}
           >
@@ -157,7 +212,11 @@ export default function UsersPage() {
       />
 
       <div className="space-y-6">
-        {revealed && <TemporaryPasswordReveal {...revealed} onDismiss={() => setRevealed(null)} />}
+        {revealed && (
+          <div ref={revealRef}>
+            <TemporaryPasswordReveal {...revealed} onDismiss={() => setRevealed(null)} />
+          </div>
+        )}
 
         {adding && (
           <AddUserForm
@@ -169,16 +228,64 @@ export default function UsersPage() {
           />
         )}
 
-        <section aria-labelledby="users-heading" className="space-y-3">
-          <h2 id="users-heading" className="text-[16px] font-semibold tracking-tight text-fg">
-            Everyone
-            {rows.length > 0 && (
-              <span className="ml-2 text-[13px] font-normal tabular-nums text-muted">{formatNumber(rows.length)}</span>
-            )}
-          </h2>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Total users" value={statValue(summary.total)} />
+          <StatCard label="Admins" value={statValue(summary.admins)} />
+          <StatCard label="Active today" value={statValue(summary.activeToday)} />
+          <StatCard label="Disabled" value={statValue(summary.disabled)} />
+        </dl>
+
+        <section aria-labelledby="users-heading" className="space-y-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <h2 id="users-heading" className="text-[16px] font-semibold tracking-tight text-fg">
+              Everyone
+              {loaded && (
+                <span className="ml-2 text-[13px] font-normal tabular-nums text-muted">
+                  {filtersActive ? `${formatNumber(rows.length)} of ${formatNumber(summary.total)}` : formatNumber(summary.total)}
+                </span>
+              )}
+            </h2>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  size={15}
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
+                />
+                <Input
+                  type="search"
+                  aria-label="Search users by name or email"
+                  placeholder="Search name or email"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoComplete="off"
+                  className="pl-9"
+                />
+              </div>
+              <SegmentedControl
+                ariaLabel="Filter users"
+                size="sm"
+                options={USER_FILTER_OPTIONS}
+                value={filter}
+                onChange={setFilter}
+                className="max-w-full overflow-x-auto"
+              />
+            </div>
+          </div>
+
           {content}
         </section>
       </div>
+
+      {pendingDelete && (
+        <DeleteUserDialog
+          user={pendingDelete}
+          busy={deleteState.isLoading}
+          onCancel={closeDelete}
+          onConfirm={() => void confirmDelete()}
+        />
+      )}
     </div>
   );
 }

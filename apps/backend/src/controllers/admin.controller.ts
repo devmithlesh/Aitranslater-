@@ -1,12 +1,13 @@
-import { adminConfigUpdateSchema, createUserSchema, updateUserSchema } from '../schemas';
+import { adminConfigUpdateSchema, createUserSchema, feedbackStatusSchema, updateUserSchema } from '../schemas';
 import { getAuth } from '../middleware/auth';
 import { parseOrThrow } from '../middleware/validate';
 import type { Services } from '../services';
 import { asyncHandler } from '../utils/request';
 
-/** Admin-only routes. The role gate in the auth middleware rejects every other caller before these run. */
 /** Most messages the admin tab loads at once. */
 const FEEDBACK_LIST_LIMIT = 200;
+
+/** Admin-only routes. The role gate in the auth middleware rejects every other caller before these run. */
 
 export function createAdminController(services: Services) {
   return {
@@ -49,6 +50,11 @@ export function createAdminController(services: Services) {
     /** What people wrote in the feedback form. Admin only (every /admin route is). */
     feedback: asyncHandler(async (_req, res) => {
       res.json(await services.feedback.list(FEEDBACK_LIST_LIMIT));
+    }),
+
+    updateFeedback: asyncHandler(async (req, res) => {
+      const { status } = parseOrThrow(feedbackStatusSchema, req.body);
+      res.json(await services.feedback.setStatus(req.params.id, status));
     }),
   };
 }

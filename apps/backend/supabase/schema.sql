@@ -110,5 +110,8 @@ create table if not exists public.feedback (
   version text null,
   created_at timestamptz not null default now()
 );
+-- Admin status of each message (added later; safe to run again).
+alter table public.feedback add column if not exists status text not null default 'open'
+  check (status in ('open', 'in_progress', 'resolved'));
 create index if not exists feedback_created_idx on public.feedback (created_at desc);
 alter table public.feedback enable row level security;

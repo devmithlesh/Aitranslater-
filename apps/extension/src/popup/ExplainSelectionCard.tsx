@@ -2,6 +2,7 @@ import type { UserSettings } from '@verba/shared';
 import { Lightbulb, MessageSquareReply } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
 import {
   PENDING_EXPLAIN_KEY,
   PENDING_REPLY_KEY,
@@ -115,42 +116,39 @@ export function ExplainSelectionCard({ settings = null }: ExplainSelectionCardPr
   }
 
   return (
-    <section
-      aria-label={mail ? 'Reply to the last email' : 'Explain selected text'}
-      className="min-w-0 space-y-4 rounded-2xl border border-brand/30 bg-brand-soft p-4 animate-fade-in"
-    >
-      <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-subtle">
-          {mail ? 'Replying to the last email' : 'You selected'}
-        </p>
-        <p className="line-clamp-3 break-words rounded-xl bg-surface/70 px-3 py-2.5 text-[13px] leading-5 text-fg">
-          {preview}
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Button icon={Lightbulb} fullWidth onClick={() => explain(source.tabId, text, source.site)}>
-          Explain
-        </Button>
-        <Button
-          variant="outline"
-          icon={MessageSquareReply}
-          fullWidth
-          aria-expanded={replyOpen}
-          aria-controls={replyId}
-          onClick={() => {
-            setReplyMounted(true);
-            setReplyOpen((open) => !open);
-          }}
-        >
-          Reply to this
-        </Button>
-      </div>
-      {failed && <p className="text-[12px] text-danger">Could not open the side panel. Try right-click → Explain with Verba.</p>}
-      {replyMounted && (
-        <div id={replyId} hidden={!replyOpen} className="min-w-0 rounded-xl bg-surface p-4 shadow-card">
-          <ReplyPanel message={text} settings={settings} open={replyOpen} closeAfterInsert={mail !== null} />
+    <section aria-label={mail ? 'Reply to the last email' : 'Explain selected text'} className="min-w-0 animate-fade-in">
+      <Card tone="brand" padding="sm" className="space-y-3">
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-subtle">
+            {mail ? 'Replying to the last email' : 'You selected'}
+          </p>
+          <p className="line-clamp-3 break-words rounded-xl bg-surface/80 px-3 py-2 text-[13px] leading-5 text-fg">{preview}</p>
         </div>
-      )}
+        <div className="grid grid-cols-2 gap-2">
+          <Button icon={Lightbulb} fullWidth onClick={() => explain(source.tabId, text, source.site)}>
+            Explain
+          </Button>
+          <Button
+            variant="outline"
+            icon={MessageSquareReply}
+            fullWidth
+            aria-expanded={replyOpen}
+            aria-controls={replyId}
+            onClick={() => {
+              setReplyMounted(true);
+              setReplyOpen((open) => !open);
+            }}
+          >
+            Reply to this
+          </Button>
+        </div>
+        {failed && <p className="text-[11.5px] text-danger">Could not open the side panel. Try right-click → Explain with Verba.</p>}
+        {replyMounted && (
+          <div id={replyId} hidden={!replyOpen} className="min-w-0 rounded-xl bg-surface p-3">
+            <ReplyPanel message={text} settings={settings} open={replyOpen} closeAfterInsert={mail !== null} />
+          </div>
+        )}
+      </Card>
     </section>
   );
 }

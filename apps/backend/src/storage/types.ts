@@ -1,4 +1,4 @@
-import type { ActivityType, ClientKind, CustomAssistant, FeedbackCategory, UserSettings } from '@verba/shared';
+import type { ActivityType, ClientKind, CustomAssistant, FeedbackCategory, FeedbackStatus, UserSettings } from '@verba/shared';
 
 export interface StoredProviderConfig {
   enabled: boolean;
@@ -94,6 +94,8 @@ export interface FeedbackRecord {
   /** Extension version, when sent from the extension. */
   version: string | null;
   createdAt: string;
+  /** Missing on older records: read as "open". */
+  status?: FeedbackStatus;
 }
 
 export interface ExtensionStatusRecord {
@@ -158,6 +160,9 @@ export interface Storage {
   /** Newest first. */
   insertFeedback(item: FeedbackRecord): Promise<void>;
   listFeedback(limit: number): Promise<FeedbackRecord[]>;
+  /** Sets the admin status of one message. False when there is no such message. */
+  setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean>;
+  getFeedback(id: string): Promise<FeedbackRecord | undefined>;
 
   getCredits(userId: string): Promise<CreditLedger | undefined>;
   saveCredits(userId: string, ledger: CreditLedger): Promise<void>;

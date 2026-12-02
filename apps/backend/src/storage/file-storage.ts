@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CustomAssistant, UserSettings } from '@verba/shared';
+import type { CustomAssistant, FeedbackStatus, UserSettings } from '@verba/shared';
 import { LOCAL_USER_ID } from '../middleware/auth';
 import type {
   ActivityAggregates,
@@ -398,6 +398,19 @@ export class FileStorage implements Storage {
 
   async listFeedback(limit: number): Promise<FeedbackRecord[]> {
     return this.data.feedback.slice(0, limit).map((item) => ({ ...item }));
+  }
+
+  async getFeedback(id: string): Promise<FeedbackRecord | undefined> {
+    const item = this.data.feedback.find((entry) => entry.id === id);
+    return item ? { ...item } : undefined;
+  }
+
+  async setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean> {
+    const item = this.data.feedback.find((entry) => entry.id === id);
+    if (!item) return false;
+    item.status = status;
+    await this.persist('feedback');
+    return true;
   }
 
   async getCredits(userId: string): Promise<CreditLedger | undefined> {

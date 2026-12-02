@@ -90,11 +90,11 @@ Keys can also come from env vars (see `apps/backend/.env.example`).
 
 **Backend (Render, Docker)**
 - Render: Docker runtime, root directory empty, Dockerfile path `./Dockerfile`, health check `/api/health` (`render.yaml` is the matching Blueprint). Locally: `docker build -t verba-api .`
-- Required env in production: `VERBA_ACCESS_TOKEN` (long random string), `VERBA_ENCRYPTION_KEY` (32 bytes, e.g. `openssl rand -hex 32`), `CORS_ORIGINS=https://your-dashboard.vercel.app`, `TRUST_PROXY=true` behind a proxy.
+- Required env in production: `VERBA_ACCESS_TOKEN` (long random string), `VERBA_ENCRYPTION_KEY` (32 bytes, e.g. `openssl rand -hex 32`), `CORS_ORIGINS=https://your-dashboard.netlify.app`, `TRUST_PROXY=true` behind a proxy.
 - Free hosts have ephemeral disks → use **Supabase**: run `apps/backend/supabase/schema.sql` in the SQL editor, then set `STORAGE=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 - Always serve the API over **HTTPS**.
 
-**Dashboard (Vercel)** — import the repo, set the root directory to `apps/web` (uses `apps/web/vercel.json`), optionally set `VITE_API_URL` to your API URL.
+**Dashboard (Netlify)** — import the repo with the root directory left empty (uses `netlify.toml`), optionally set `VITE_API_URL` to your API URL.
 
 **Extension** — connect it to the deployed API with a new connection code; Chrome will ask for permission to reach that origin (only localhost is pre-granted). For the Web Store, upload the ZIP from `npm run package:extension`.
 

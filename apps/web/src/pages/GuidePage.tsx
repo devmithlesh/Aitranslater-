@@ -150,7 +150,8 @@ export default function GuidePage() {
               <strong className="font-medium text-fg">To</strong>. Hindi to English is the default. The arrows swap them.
             </li>
             <li>Press Translate. Choose a tone: natural, professional, casual, polite, funny or formal.</li>
-            <li>Press Insert to put the result into the box, or Copy. Clear empties everything so you can start again.</li>
+            <li>Press Insert to put the result into the box, or Copy. Tap the speaker to listen, or the star to save it. Clear empties everything so you can start again.</li>
+            <li>Find earlier results under History, and starred ones under Saved, at the bottom of the popup.</li>
           </Steps>
           <p>
             Hinglish (Hindi written in English letters) is in the language list, both to translate from and to write.
@@ -210,7 +211,7 @@ export default function GuidePage() {
               The text (and any screenshot) you send is processed by an AI model to give you the answer. Your voice is turned
               into text by Chrome; Verba never receives the audio.
             </li>
-            <li>Verba does not keep a history of what you translate or ask. You can delete your account and its data at any time.</li>
+            <li>The Verba server keeps no history. History and Saved stay in your browser only; turn them off or clear them in Settings. You can delete your account and its data at any time.</li>
           </ul>
           <p>
             Read the full{' '}

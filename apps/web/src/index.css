@@ -2,53 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens — RGB triplets consumed by tailwind.config.ts. */
+/*
+ * Design tokens — RGB triplets consumed by tailwind.config.ts. Same palette as the extension:
+ * purple / indigo / violet. Light: white and soft lavender. Dark: deep navy and dark purple.
+ * The sidebar stays dark navy in both themes.
+ */
 @layer base {
   :root {
-    --bg: 248 248 252;
+    --bg: 247 245 255;
     --surface: 255 255 255;
-    --surface-2: 243 243 249;
-    --border: 229 229 238;
-    --border-strong: 208 208 222;
-    --fg: 17 17 34;
-    --muted: 92 92 116;
-    --subtle: 142 142 164;
+    --surface-2: 241 238 252;
+    --border: 228 224 245;
+    --border-strong: 205 199 232;
+    --fg: 22 18 48;
+    --muted: 88 82 120;
+    --subtle: 138 132 168;
     --brand: 124 58 237; /* violet-600 */
     --brand-strong: 109 40 217;
     --brand-fg: 255 255 255;
-    --brand-soft: 243 238 255;
-    --accent: 37 99 235; /* blue-600 */
+    --brand-soft: 241 235 255;
+    --accent: 79 70 229; /* indigo-600 */
     --success: 22 163 74;
     --success-soft: 232 249 238;
     --warning: 217 119 6;
     --warning-soft: 255 246 228;
     --danger: 220 38 38;
     --danger-soft: 254 236 236;
-    --shadow: 20 20 50;
+    --shadow: 40 24 90;
+    --sidebar: 24 18 56;
+    --sidebar-2: 36 28 78;
+    --sidebar-fg: 238 235 252;
+    --sidebar-muted: 168 160 214;
     color-scheme: light;
   }
 
   .dark {
-    --bg: 10 10 18;
-    --surface: 18 18 30;
-    --surface-2: 26 26 42;
-    --border: 38 38 58;
-    --border-strong: 56 56 82;
-    --fg: 236 236 246;
-    --muted: 160 160 184;
-    --subtle: 110 110 136;
+    --bg: 12 10 28;
+    --surface: 21 18 44;
+    --surface-2: 30 26 60;
+    --border: 46 41 86;
+    --border-strong: 66 60 116;
+    --fg: 240 238 252;
+    --muted: 168 162 204;
+    --subtle: 116 110 156;
     --brand: 139 92 246; /* violet-500 */
     --brand-strong: 167 139 250;
     --brand-fg: 255 255 255;
-    --brand-soft: 38 28 72;
-    --accent: 59 130 246;
+    --brand-soft: 40 30 82;
+    --accent: 99 102 241; /* indigo-500 */
     --success: 34 197 94;
-    --success-soft: 18 46 30;
+    --success-soft: 16 46 32;
     --warning: 245 158 11;
     --warning-soft: 52 38 14;
     --danger: 248 113 113;
-    --danger-soft: 58 22 26;
+    --danger-soft: 60 22 30;
     --shadow: 0 0 0;
+    --sidebar: 16 13 36;
+    --sidebar-2: 28 23 60;
+    --sidebar-fg: 238 235 252;
+    --sidebar-muted: 150 142 198;
     color-scheme: dark;
   }
 
@@ -60,6 +72,8 @@
 
   body {
     @apply min-h-screen bg-bg font-sans text-[14px] leading-relaxed;
+    /* No sideways scrolling anywhere: 'clip' (not 'hidden') so sticky headers keep working. */
+    overflow-x: clip;
   }
 
   ::selection {
@@ -107,5 +121,39 @@
       rgb(var(--border)) 50%,
       rgb(var(--surface-2)) 100%
     );
+  }
+}
+
+/*
+ * iPhone-like press feedback: anything tappable sinks slightly while pressed and eases back when released,
+ * on the iOS motion curve. The selector outranks Tailwind's transition-* classes, so every button gets it.
+ * Turned off for people who ask the system for reduced motion.
+ */
+@layer utilities {
+  :is(button, [role='button'], [role='tab'], summary, a.pressable):not(:disabled):not([aria-disabled='true']) {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      opacity, box-shadow, filter, transform, translate, scale;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    transition-duration: 240ms;
+  }
+
+  :is(button, [role='button'], [role='tab'], summary, a.pressable):not(:disabled):not([aria-disabled='true']):active {
+    scale: 0.97;
+    transition-duration: 90ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(button, [role='button'], [role='tab'], summary, a.pressable):active {
+      scale: none;
+    }
+  }
+}
+
+/* Sliding panels and pages never make the page scroll sideways while they move in. */
+@layer utilities {
+  .animate-push-in,
+  .animate-page-in {
+    overflow-x: clip;
   }
 }

@@ -1,7 +1,7 @@
 import { lazy, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import { Spinner } from '@/components/ui';
-import { SimpleLayout } from '@/layouts/SimpleLayout';
+import { AppLayout } from '@/layouts/AppLayout';
 import { useAppSelector } from '@/store';
 import { useMeQuery } from '@/store/api';
 import { RouteError } from '@/pages/RouteError';
@@ -12,8 +12,11 @@ import LandingPage from '@/pages/LandingPage';
 import GuidePage from '@/pages/GuidePage';
 import { RequireAdmin } from '@/features/admin/RequireAdmin';
 import { readFromState } from '@/features/auth/redirect';
+import { useMe } from '@/features/credits/useMe';
 
 const VariantTranslatorPage = lazy(() => import('@/pages/VariantTranslatorPage'));
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const ProviderSettingsPage = lazy(() => import('@/pages/ProviderSettingsPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
 const UsagePage = lazy(() => import('@/pages/UsagePage'));
@@ -63,6 +66,12 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** The signed-in start page: the admin lands on the Dashboard, everyone else on the Translator. */
+function HomeIndex() {
+  const { isAdmin } = useMe();
+  return isAdmin ? <DashboardPage /> : <Navigate to="/translate" replace />;
+}
+
 /** The home page: a public, indexable landing page for signed-out visitors, the app for signed-in users. */
 function HomeGate() {
   const { token, unauthorized } = useAppSelector((s) => s.connection);
@@ -71,7 +80,7 @@ function HomeGate() {
   if (!signedIn && location.pathname === '/') return <LandingPage />;
   return (
     <RequireConnection>
-      <SimpleLayout />
+      <AppLayout />
     </RequireConnection>
   );
 }
@@ -105,7 +114,8 @@ export const router = createBrowserRouter([
     element: <HomeGate />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <VariantTranslatorPage /> },
+      { index: true, element: <HomeIndex /> },
+      { path: 'translate', element: <VariantTranslatorPage /> },
       { path: 'account/password', element: <ChangePasswordPage /> },
       { path: 'account/extension', element: <ConnectExtensionPage /> },
       { path: 'extension/connect', element: <ExtensionSignInPage /> },
@@ -113,7 +123,7 @@ export const router = createBrowserRouter([
       { path: 'users', element: <RequireAdmin><UsersPage /></RequireAdmin> },
       { path: 'usage', element: <RequireAdmin><UsagePage /></RequireAdmin> },
       { path: 'feedback', element: <RequireAdmin><FeedbackPage /></RequireAdmin> },
-      { path: 'settings', element: <Navigate to="/" replace /> },
+      { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

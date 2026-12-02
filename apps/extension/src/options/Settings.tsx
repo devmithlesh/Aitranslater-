@@ -1,11 +1,13 @@
-import { Info, Keyboard, Languages, MousePointerClick, ShieldCheck, UserRound } from 'lucide-react';
+import { History, Info, Keyboard, Languages, MousePointerClick, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { ErrorMessage } from '../components/ui/ErrorMessage';
 import { Skeleton } from '../components/ui/Spinner';
 import { useExtensionState } from '../hooks/useExtensionState';
 import { localError } from '../components/errors';
 import { AboutSection } from './sections/AboutSection';
+import { AppearanceSection } from './sections/AppearanceSection';
 import { ConnectionSection } from './sections/ConnectionSection';
+import { HistorySection } from './sections/HistorySection';
 import { LanguagesSection } from './sections/LanguagesSection';
 import { PrivacySection } from './sections/PrivacySection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
@@ -13,10 +15,12 @@ import { ToolbarSection } from './sections/ToolbarSection';
 
 const NAV = [
   { id: 'connection', label: 'Account', icon: UserRound },
+  { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'toolbar', label: 'Toolbar & behaviour', icon: MousePointerClick },
   { id: 'languages', label: 'Languages', icon: Languages },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
   { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
+  { id: 'history', label: 'History', icon: History },
   { id: 'about', label: 'About', icon: Info },
 ] as const;
 
@@ -78,10 +82,12 @@ export function Settings() {
             {!loading && (
               <>
                 <ConnectionSection state={state} refresh={refresh} />
+                <AppearanceSection />
                 <ToolbarSection state={state} refresh={refresh} />
                 <LanguagesSection state={state} refresh={refresh} />
                 <ShortcutsSection />
                 <PrivacySection />
+                <HistorySection />
                 <AboutSection />
               </>
             )}

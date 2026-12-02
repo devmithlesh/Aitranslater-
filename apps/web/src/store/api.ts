@@ -7,7 +7,10 @@ import {
 } from '@reduxjs/toolkit/query/react';
 import {
   CLIENT_HEADER,
+  type AdminFeedbackItem,
   type AdminFeedbackResponse,
+  type UpdateFeedbackRequest,
+  type UpdateUserRequest,
   type AdminUsageResponse,
   type ApiErrorBody,
   type AuthConfigResponse,
@@ -174,14 +177,29 @@ export const api = createApi({
       query: (body) => ({ url: '/admin/users', method: 'POST', body }),
       invalidatesTags: ['Users', 'AdminUsage'],
     }),
+    updateUser: build.mutation<UserView, { id: string; patch: UpdateUserRequest }>({
+      query: ({ id, patch }) => ({ url: `/admin/users/${id}`, method: 'PATCH', body: patch }),
+      invalidatesTags: ['Users'],
+    }),
+    /** Issues a temporary password (returned once) and signs the account out everywhere. */
+    resetUserPassword: build.mutation<UserPasswordResponse, string>({
+      query: (id) => ({ url: `/admin/users/${id}/reset-password`, method: 'POST' }),
+      invalidatesTags: ['Users'],
+    }),
     deleteUser: build.mutation<void, string>({
       query: (id) => ({ url: `/admin/users/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Users', 'AdminUsage'],
+      // The server deletes the account's feedback too.
+      invalidatesTags: ['Users', 'AdminUsage', 'AdminFeedback'],
     }),
 
     // ── Admin: usage and feedback ───────────────────────────────────
     adminUsage: build.query<AdminUsageResponse, void>({ query: () => '/admin/usage', providesTags: ['AdminUsage'] }),
     adminFeedback: build.query<AdminFeedbackResponse, void>({ query: () => '/admin/feedback', providesTags: ['AdminFeedback'] }),
+    /** Moves a feedback message to open / in progress / resolved. */
+    updateFeedbackStatus: build.mutation<AdminFeedbackItem, { id: string } & UpdateFeedbackRequest>({
+      query: ({ id, status }) => ({ url: `/admin/feedback/${id}`, method: 'PATCH', body: { status } }),
+      invalidatesTags: ['AdminFeedback'],
+    }),
   }),
 });
 
@@ -201,7 +219,10 @@ export const {
   useCreateSessionMutation,
   useUsersQuery,
   useCreateUserMutation,
+  useUpdateUserMutation,
+  useResetUserPasswordMutation,
   useDeleteUserMutation,
   useAdminUsageQuery,
   useAdminFeedbackQuery,
+  useUpdateFeedbackStatusMutation,
 } = api;

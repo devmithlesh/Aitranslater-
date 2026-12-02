@@ -12,6 +12,7 @@ export default {
     './src/pages/**/*.html',
     './src/popup/**/*.{ts,tsx}',
     './src/options/**/*.{ts,tsx}',
+    './src/sidepanel/**/*.{ts,tsx}',
     './src/components/**/*.{ts,tsx}',
   ],
   theme: {
@@ -52,6 +53,7 @@ export default {
       backgroundImage: {
         'brand-gradient': 'linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--accent)) 100%)',
       },
+      transitionTimingFunction: { ios: 'cubic-bezier(0.32, 0.72, 0, 1)' },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'slide-up': {
@@ -59,15 +61,27 @@ export default {
           to: { opacity: '1', transform: 'translateY(0)' },
         },
         'scale-in': {
-          from: { opacity: '0', transform: 'scale(0.97)' },
+          from: { opacity: '0', transform: 'scale(0.95)' },
           to: { opacity: '1', transform: 'scale(1)' },
+        },
+        // A screen sliding in from the right, like a pushed iOS view.
+        'push-in': {
+          from: { opacity: '0', transform: 'translateX(14px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'page-in': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
         },
         shimmer: { from: { backgroundPosition: '-200% 0' }, to: { backgroundPosition: '200% 0' } },
       },
       animation: {
-        'fade-in': 'fade-in 160ms ease-out',
-        'slide-up': 'slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-        'scale-in': 'scale-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'fade-in': 'fade-in 200ms cubic-bezier(0.32, 0.72, 0, 1)',
+        // iOS sheet curve: quick start, long soft settle.
+        'slide-up': 'slide-up 360ms cubic-bezier(0.32, 0.72, 0, 1)',
+        'scale-in': 'scale-in 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+        'push-in': 'push-in 340ms cubic-bezier(0.32, 0.72, 0, 1)',
+        'page-in': 'page-in 320ms cubic-bezier(0.32, 0.72, 0, 1)',
         shimmer: 'shimmer 1.6s linear infinite',
       },
     },

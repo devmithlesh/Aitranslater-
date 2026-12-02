@@ -6,7 +6,7 @@ import { Logo } from '@/layouts/Logo';
 /** Shown on the page and used for privacy requests. Change it here if the contact address changes. */
 // Public contact address. Set VITE_CONTACT_EMAIL when building the website to use a different one.
 const CONTACT_EMAIL: string = import.meta.env.VITE_CONTACT_EMAIL || 'mithleshnirmal786123@gmail.com';
-const EFFECTIVE_DATE = '22 November 2026';
+const EFFECTIVE_DATE = '2 December 2026';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,8 +45,9 @@ export default function PrivacyPage() {
               one-way hash of it. If you sign in with Google, we receive your Google name, email and account ID.
             </li>
             <li>
-              <strong className="text-fg">Text you send to the AI:</strong> only what you submit with Translate, Ask or
-              Reply, or what is in the text box when you press Translate in the popup or use the translate shortcut.
+              <strong className="text-fg">Text you send to the AI:</strong> only what you submit with Translate, Ask,
+              Explain or Reply, or what is in the text box when you press Translate in the popup or use the translate
+              shortcut. It is not saved (see &quot;No history on our servers&quot; below).
             </li>
             <li>
               <strong className="text-fg">Pictures:</strong> a screenshot you paste into Ask AI is sent to the AI model so
@@ -63,12 +64,32 @@ export default function PrivacyPage() {
               account.
             </li>
             <li>
-              <strong className="text-fg">No history:</strong> Verba does not save the text you translate or the answers
-              you get. They are used to produce your result and are not stored by Verba.
+              <strong className="text-fg">No history on our servers:</strong> the Verba server does not save the text
+              you translate or the answers you get. They are used only to produce your result.
+            </li>
+            <li>
+              <strong className="text-fg">Recent translations on the website:</strong> the website can keep your last
+              translations in this browser (local storage) so you can reopen them. They are never sent to Verba. Turn this
+              off or clear it in Settings.
+            </li>
+            <li>
+              <strong className="text-fg">History and Saved in the extension:</strong> the extension can keep your recent
+              results, and the ones you star, in your browser on your own device. They are never sent to Verba. You can
+              turn this off or clear it in the extension's settings, and uninstalling the extension removes it.
+            </li>
+            <li>
+              <strong className="text-fg">Listen:</strong> reading a result aloud uses your browser's own voice on your
+              device. Verba does not receive the audio.
             </li>
             <li>
               <strong className="text-fg">Usage counts:</strong> how many prompts you use per day, to apply the daily
-              free limit.
+              free limit. For signed-in accounts we also keep totals: how often each feature is used, which languages
+              were picked, whether it was the website or the extension, and how many characters were processed. These
+              are numbers only, never the text itself.
+            </li>
+            <li>
+              <strong className="text-fg">Settings:</strong> your preferences (such as default languages) and any custom
+              assistants you create are saved with your account so they work on every device.
             </li>
             <li>
               <strong className="text-fg">Without an account:</strong> you can use a few free prompts a day. For that the
@@ -77,7 +98,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong className="text-fg">Technical data:</strong> your IP address is used briefly to block abuse (rate
-              limiting).
+              limiting). For signed-in accounts we also keep the extension version and when it last connected, to show
+              whether it is set up.
             </li>
           </ul>
         </Section>
@@ -102,9 +124,9 @@ export default function PrivacyPage() {
         <Section title="Services that process your data">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <strong className="text-fg">An AI model provider</strong> (currently Google Gemini) receives the text and
-              pictures you send, only to produce your answer. On Google's free API tier, Google may use submitted content
-              to improve its products, under the Gemini API terms.
+              <strong className="text-fg">An AI model provider</strong> (currently Google Gemini, or a backup such as Groq
+              if Gemini is unavailable) receives the text and pictures you send, only to produce your answer. On Google's
+              free API tier, Google may use submitted content to improve its products, under the Gemini API terms.
             </li>
             <li>
               <strong className="text-fg">Google Sign-In</strong>, only if you choose to sign in with Google. We get your
@@ -130,11 +152,12 @@ export default function PrivacyPage() {
 
         <Section title="Keeping and deleting data">
           <p>
-            Verba keeps no history of what you translate. To delete your account and all its data, email{' '}
+            Our servers keep no history of what you translate; any history stays in your browser. To delete your account and all its data, email{' '}
             <a className="font-medium text-brand underline-offset-2 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
               {CONTACT_EMAIL}
             </a>
-            . Deleting an account removes its profile, usage counts, sessions and any feedback it sent.
+            . Deleting an account removes its profile, usage counts, settings, custom assistants, sessions and any feedback
+            it sent.
           </p>
         </Section>
 

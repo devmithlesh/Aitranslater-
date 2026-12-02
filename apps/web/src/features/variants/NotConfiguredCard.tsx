@@ -1,6 +1,6 @@
 import { KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, EmptyState } from '@/components/ui';
+import { Button, EmptyState } from '@/components/ui';
 
 const NO_PROVIDER_MESSAGE = /no ai provider/i;
 
@@ -10,21 +10,19 @@ export function isNotConfiguredError(error: unknown): boolean {
   return e?.code === 'NO_PROVIDER_CONFIGURED' || NO_PROVIDER_MESSAGE.test(e?.message ?? '');
 }
 
-/** Call to action shown instead of an error when no AI key has been added. */
+/** Call to action shown instead of an error when no AI key has been added. Sits inside the output card. */
 export function NotConfiguredCard() {
   const navigate = useNavigate();
   return (
-    <Card>
-      <EmptyState
-        icon={KeyRound}
-        title="Add a free AI key to get started"
-        description="Gemini (Google AI Studio) and Groq both have free keys."
-        action={
-          <Button icon={KeyRound} onClick={() => navigate('/settings/providers')}>
-            Add an AI key
-          </Button>
-        }
-      />
-    </Card>
+    <EmptyState
+      icon={KeyRound}
+      title="Add a free AI key to get started"
+      description="Gemini (Google AI Studio) and Groq both have free keys."
+      action={
+        <Button icon={KeyRound} onClick={() => navigate('/settings/providers')}>
+          Add an AI key
+        </Button>
+      }
+    />
   );
 }

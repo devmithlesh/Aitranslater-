@@ -15,6 +15,7 @@ import { localError } from '../components/errors';
 import { openOptions } from '../components/navigation';
 import { LogoMark } from '../components/Logo';
 import { IconButton } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
 import { CopyButton } from '../components/ui/CopyButton';
 import { ErrorMessage } from '../components/ui/ErrorMessage';
 import { fieldClass } from '../components/ui/fieldClass';
@@ -109,7 +110,7 @@ export function SidePanel() {
 
   return (
     <div className="flex min-h-screen min-w-0 flex-col bg-bg text-fg">
-      <header className="flex min-w-0 items-center gap-2 border-b border-border bg-surface px-3 py-2.5">
+      <header className="flex min-w-0 items-center gap-2 border-b border-border bg-surface px-4 py-3">
         <LogoMark size={22} />
         <span className="text-[14px] font-semibold tracking-tight">Verba</span>
         <span className="text-[13px] text-muted">Explain</span>
@@ -119,10 +120,11 @@ export function SidePanel() {
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 space-y-3 p-3">
+      <main className="min-w-0 flex-1 space-y-3 p-4">
         {notice && <ErrorMessage error={notice} compact />}
 
         <div className="space-y-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">Language</h2>
           <SegmentedControl
             label="Quick language"
             options={QUICK_OPTIONS}
@@ -132,7 +134,7 @@ export function SidePanel() {
             className="w-full"
           />
           <label className="block">
-            <span className="mb-1 block text-[12px] font-medium text-muted">Language</span>
+            <span className="sr-only">All languages</span>
             <select
               className={fieldClass}
               value={language}
@@ -186,7 +188,7 @@ export function SidePanel() {
 
 function EmptyState() {
   return (
-    <div className="space-y-3 rounded-xl border border-dashed border-border bg-surface p-4 text-center">
+    <Card className="space-y-3 border-dashed text-center shadow-none">
       <p className="text-[13.5px] leading-6 text-fg">
         Select any text on a page, PDF or document, right-click and choose{' '}
         <strong className="font-semibold">Explain with Verba</strong>.
@@ -194,7 +196,7 @@ function EmptyState() {
       <p className="text-[12px] leading-5 text-subtle">
         Works on websites, social media, PDFs and files opened in Chrome.
       </p>
-    </div>
+    </Card>
   );
 }
 
@@ -204,7 +206,7 @@ function SelectedText({ text, site }: { text: string; site: string }) {
   const shown = long && !expanded ? `${text.slice(0, PREVIEW_CHARS).trimEnd()}…` : text;
 
   return (
-    <section aria-label="Selected text" className="min-w-0 rounded-xl border border-border bg-surface-2 p-3">
+    <Card role="region" aria-label="Selected text" tone="muted" className="space-y-2">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">You selected</h2>
         {site && (
@@ -213,24 +215,24 @@ function SelectedText({ text, site }: { text: string; site: string }) {
           </span>
         )}
       </div>
-      <p className="mt-1.5 whitespace-pre-wrap break-words text-[12.5px] leading-5 text-muted">{shown}</p>
+      <p className="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-muted">{shown}</p>
       {long && (
         <button
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1.5 text-[12px] font-medium text-brand hover:underline"
+          className="text-[12px] font-medium text-brand hover:underline"
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>
       )}
-    </section>
+    </Card>
   );
 }
 
 function LoadingCard({ language }: { language: ExplainLanguage }) {
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
+    <Card className="space-y-3">
       <div className="flex items-center gap-2 text-[13px] text-muted">
         <Spinner size={16} className="text-brand" />
         <span>{loadingText(language)}</span>
@@ -240,19 +242,20 @@ function LoadingCard({ language }: { language: ExplainLanguage }) {
         <Skeleton className="h-3 w-11/12" />
         <Skeleton className="h-3 w-4/6" />
       </div>
-    </div>
+    </Card>
   );
 }
 
 function ResultCard({ data }: { data: ExplainResponse }) {
   const origin = [data.provider, data.model].filter(Boolean).join(' · ');
   return (
-    <section aria-label="Explanation" className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-3 shadow-card">
+    <Card role="region" aria-label="Explanation" className="space-y-3">
+      <h2 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">Explanation</h2>
       <ExplanationText text={data.result} />
       <div className="flex flex-wrap items-center gap-2">
         <CopyButton text={data.result} label="Copy" />
       </div>
       {origin && <p className="text-[11px] text-subtle">Answered by {origin}</p>}
-    </section>
+    </Card>
   );
 }

@@ -19,8 +19,8 @@ const POINTS = [
   },
   {
     icon: Trash2,
-    title: 'No history is kept',
-    body: 'Verba does not save the text you translate or the answers you get. Only simple usage counts are kept.',
+    title: 'History stays on this device',
+    body: 'Verba can keep your recent results in this browser only, never on the server. Turn it off or clear it under History on this device.',
   },
   {
     icon: KeyRound,

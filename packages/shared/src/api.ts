@@ -592,6 +592,9 @@ export interface ExtensionStatusResponse {
 export const FEEDBACK_CATEGORIES = ['idea', 'bug', 'other'] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 export const FEEDBACK_MESSAGE_MAX_LENGTH = 2000;
+/** Where the admin is with a feedback message. New messages are "open". */
+export const FEEDBACK_STATUSES = ['open', 'in_progress', 'resolved'] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 
 /** POST /api/feedback → 201 FeedbackResponse. Free of credits. */
 export interface FeedbackRequest {
@@ -608,6 +611,7 @@ export interface FeedbackResponse {
 export interface AdminFeedbackItem {
   id: string;
   category: FeedbackCategory;
+  status: FeedbackStatus;
   message: string;
   client: ClientKind;
   createdAt: string;
@@ -615,6 +619,11 @@ export interface AdminFeedbackItem {
   userEmail: string | null;
 }
 /** GET /api/admin/feedback (admin only): the newest messages first. */
+/** PATCH /api/admin/feedback/:id (admin only). Responds with the updated AdminFeedbackItem. */
+export interface UpdateFeedbackRequest {
+  status: FeedbackStatus;
+}
+
 export interface AdminFeedbackResponse {
   items: AdminFeedbackItem[];
 }

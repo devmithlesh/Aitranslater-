@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   EMAIL_MAX_LENGTH,
   FEEDBACK_CATEGORIES,
+  FEEDBACK_STATUSES,
   FEEDBACK_MESSAGE_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -266,6 +267,8 @@ export const adminConfigUpdateSchema = z.object({
 
 export type SettingsPatch = z.infer<typeof settingsUpdateSchema>;
 export type ProviderPatch = z.infer<typeof providerUpdateSchema>;
+
+export const feedbackStatusSchema = z.object({ status: z.enum(FEEDBACK_STATUSES) });
 
 export const feedbackSchema = z.object({
   message: z

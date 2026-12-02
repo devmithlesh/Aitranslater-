@@ -38,7 +38,7 @@ HOW TO START
 3. Click Translate, then Insert.
 
 PRIVACY
-Your text is sent to the Verba server only when you press Translate, Ask or Reply. Verba does not read pages in the background. See the privacy policy on the Verba website.
+Verba reads a text box only when you open Verba, press a Verba button or use its shortcut. The Verba server keeps no history; History and Saved stay in your browser and can be turned off or cleared. See the privacy policy on the Verba website.
 
 ## Keywords to keep in the text (do not stuff)
 

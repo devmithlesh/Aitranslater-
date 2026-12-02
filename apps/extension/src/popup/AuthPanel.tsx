@@ -3,6 +3,7 @@ import { ExternalLink, Eye, EyeOff, LogIn, UserPlus, type LucideIcon } from 'luc
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { openDashboard } from '../components/navigation';
 import { Button, IconButton } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
 import { fieldClass } from '../components/ui/fieldClass';
 import { sendToBackground, type ExtensionError } from '../shared/messages';
 
@@ -107,118 +108,120 @@ export function AuthPanel({ mode, onModeChange, onSignedIn }: AuthPanelProps) {
   }
 
   return (
-    <div className="space-y-3 p-3">
-      <div>
-        <h2 className="text-[15px] font-semibold">{copy.heading}</h2>
-        <p className="text-[12.5px] leading-5 text-muted">{copy.subheading}</p>
-      </div>
+    <div className="p-3">
+      <Card className="space-y-4">
+        <div className="space-y-1 text-center">
+          <h2 className="text-[15px] font-semibold text-fg">{copy.heading}</h2>
+          <p className="text-[13px] leading-5 text-muted">{copy.subheading}</p>
+        </div>
 
-      <form className="space-y-3" noValidate onSubmit={(e) => void submit(e)}>
-        {isSignup && (
-          <FormField htmlFor={nameId} label="Name">
+        <div className="space-y-1.5">
+          <Button variant="outline" fullWidth loading={googleBusy} disabled={busy} onClick={() => void continueWithGoogle()}>
+            {!googleBusy && <GoogleLogo />}
+            Continue with Google
+          </Button>
+          {webError && (
+            <p role="alert" className="text-center text-[11.5px] text-danger">
+              {webError}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-[11.5px] text-subtle">
+          <span className="h-px flex-1 bg-border" />
+          or
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <form className="space-y-3" noValidate onSubmit={(e) => void submit(e)}>
+          {isSignup && (
+            <FormField htmlFor={nameId} label="Name">
+              <input
+                id={nameId}
+                type="text"
+                name="name"
+                autoComplete="name"
+                autoFocus
+                maxLength={NAME_MAX_LENGTH}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={fieldClass}
+              />
+            </FormField>
+          )}
+
+          <FormField htmlFor={emailId} label="Email">
             <input
-              id={nameId}
-              type="text"
-              name="name"
-              autoComplete="name"
-              autoFocus
-              maxLength={NAME_MAX_LENGTH}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              id={emailId}
+              type="email"
+              name="email"
+              autoComplete={isSignup ? 'email' : 'username'}
+              inputMode="email"
+              spellCheck={false}
+              autoFocus={!isSignup}
+              maxLength={EMAIL_MAX_LENGTH}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className={fieldClass}
             />
           </FormField>
-        )}
 
-        <FormField htmlFor={emailId} label="Email">
-          <input
-            id={emailId}
-            type="email"
-            name="email"
-            autoComplete={isSignup ? 'email' : 'username'}
-            inputMode="email"
-            spellCheck={false}
-            autoFocus={!isSignup}
-            maxLength={EMAIL_MAX_LENGTH}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={fieldClass}
-          />
-        </FormField>
+          <FormField
+            htmlFor={passwordId}
+            label="Password"
+            hint={isSignup ? <span id={hintId}>At least {PASSWORD_MIN_LENGTH} characters</span> : undefined}
+          >
+            <div className="relative">
+              <input
+                id={passwordId}
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                maxLength={PASSWORD_MAX_LENGTH}
+                value={password}
+                aria-describedby={isSignup ? hintId : undefined}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${fieldClass} pr-10`}
+              />
+              <IconButton
+                icon={showPassword ? EyeOff : Eye}
+                label={showPassword ? 'Hide password' : 'Show password'}
+                size="sm"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-1.5 top-1.5"
+              />
+            </div>
+          </FormField>
 
-        <FormField
-          htmlFor={passwordId}
-          label="Password"
-          hint={isSignup ? <span id={hintId}>At least {PASSWORD_MIN_LENGTH} characters</span> : undefined}
-        >
-          <div className="relative">
-            <input
-              id={passwordId}
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              autoComplete={isSignup ? 'new-password' : 'current-password'}
-              maxLength={PASSWORD_MAX_LENGTH}
-              value={password}
-              aria-describedby={isSignup ? hintId : undefined}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${fieldClass} pr-10`}
-            />
-            <IconButton
-              icon={showPassword ? EyeOff : Eye}
-              label={showPassword ? 'Hide password' : 'Show password'}
-              size="sm"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-1.5 top-1.5"
-            />
-          </div>
-        </FormField>
+          {error && (
+            <div className="space-y-2">
+              <p role="alert" className="text-[12px] leading-5 text-danger">
+                {error.message}
+              </p>
+              {error.code === 'PASSWORD_RESET_REQUIRED' && (
+                <Button size="sm" variant="outline" icon={ExternalLink} onClick={() => void openLoginPage()}>
+                  Open website
+                </Button>
+              )}
+            </div>
+          )}
 
-        {error && (
-          <div className="space-y-2">
-            <p role="alert" className="text-[12px] leading-5 text-danger">
-              {error.message}
-            </p>
-            {error.code === 'PASSWORD_RESET_REQUIRED' && (
-              <Button size="sm" variant="outline" icon={ExternalLink} onClick={() => void openLoginPage()}>
-                Open website
-              </Button>
-            )}
-          </div>
-        )}
+          <Button type="submit" fullWidth icon={copy.icon} loading={busy} disabled={!canSubmit}>
+            {copy.submit}
+          </Button>
+        </form>
 
-        <Button type="submit" fullWidth icon={copy.icon} loading={busy} disabled={!canSubmit}>
-          {copy.submit}
-        </Button>
-      </form>
-
-      <p className="text-center text-[12.5px] text-muted">
-        {isSignup ? 'Already have an account? ' : 'New to Verba? '}
-        <button
-          type="button"
-          onClick={() => onModeChange(isSignup ? 'signin' : 'signup')}
-          className="font-medium text-brand hover:underline"
-        >
-          {isSignup ? 'Sign in' : 'Create account'}
-        </button>
-      </p>
-
-      <div className="flex items-center gap-3 text-[12px] text-subtle">
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <div className="space-y-1.5">
-        <Button variant="outline" fullWidth loading={googleBusy} disabled={busy} onClick={() => void continueWithGoogle()}>
-          {!googleBusy && <GoogleLogo />}
-          Continue with Google
-        </Button>
-        {webError && (
-          <p role="alert" className="text-center text-[12px] text-danger">
-            {webError}
-          </p>
-        )}
-      </div>
+        <p className="text-center text-[12px] text-muted">
+          {isSignup ? 'Already have an account? ' : 'New to Verba? '}
+          <button
+            type="button"
+            onClick={() => onModeChange(isSignup ? 'signin' : 'signup')}
+            className="font-medium text-brand hover:underline"
+          >
+            {isSignup ? 'Sign in' : 'Create account'}
+          </button>
+        </p>
+      </Card>
     </div>
   );
 }
@@ -248,11 +251,11 @@ function FormField({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-[12.5px] font-medium text-fg">
+      <label htmlFor={htmlFor} className="block text-[12px] font-medium text-fg">
         {label}
       </label>
       {children}
-      {hint && <div className="text-[12px] leading-5 text-muted">{hint}</div>}
+      {hint && <div className="text-[11.5px] leading-5 text-muted">{hint}</div>}
     </div>
   );
 }
