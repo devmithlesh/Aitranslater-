@@ -38,7 +38,7 @@ HOW TO START
 3. Click Translate, then Insert.
 
 PRIVACY
-Verba reads a text box only when you open Verba, press a Verba button or use its shortcut. The Verba server keeps no history; History and Saved stay in your browser and can be turned off or cleared. See the privacy policy on the Verba website.
+Verba reads a text box, text you highlight or the last email of a thread only when you open Verba, press a Verba button, right-click "Explain with Verba" or use its shortcut. The Verba server keeps no history; History and Saved stay in your browser and can be turned off or cleared. See the privacy policy on the Verba website.
 
 ## Keywords to keep in the text (do not stuff)
 
@@ -66,6 +66,26 @@ whatsapp reply, gmail reply, grammar, rewrite, ai assistant screenshot, voice ty
 | Host permissions: Gmail, Outlook, Yahoo Mail, Proton Mail | Let the popup that the in-page Verba button opens read and fill the message box on these sites. |
 | Content script on all sites | Shows the small Verba button in webmail message boxes and reads the focused text box on request. It makes no network requests of its own. |
 | Microphone (asked on a Verba page, not at install) | Voice input. |
+
+## Privacy practices tab: data usage (keep in line with the website privacy policy)
+
+Tick these "What user data do you plan to collect":
+
+| Category | Tick? | Why |
+| --- | --- | --- |
+| Personally identifiable information | Yes | Name and email of the account. |
+| Authentication information | Yes | Password at sign-in (only a hash is stored) and the sign-in session. |
+| Personal communications | Yes | The Verba button in an email thread reads the last email to draft replies. |
+| Website content | Yes | Text in the box, highlighted text and screenshots the user sends for translation, explanation or replies. |
+| Health, Financial and payment, Location, Web history, User activity | No | Not collected. The IP address is only used briefly for rate limiting and stored as a one-way hash for guests. |
+
+Tick all three certifications: data is not sold or transferred to third parties outside the approved use cases (the AI
+model provider only processes it to give the answer), not used for purposes unrelated to the single purpose, and not used
+to determine creditworthiness or for lending.
+
+Remote code: **No, I am not using remote code** (all JavaScript ships in the package).
+
+Privacy policy URL: `https://verba-trans-ai.netlify.app/privacy`
 
 ## Single purpose statement
 
