@@ -116,7 +116,12 @@ export function GoogleButton({ clientId, mode, onCredential }: GoogleButtonProps
 
   return (
     <div hidden={failed} className="space-y-5">
-      <div ref={buttonRef} className="flex min-h-11 w-full justify-center" />
+      {/*
+        Google draws the button in a light color-scheme iframe. When the page is dark, Chrome paints a cross-scheme
+        iframe with an opaque white backdrop, which shows as a white box around the button on hover and click.
+        Giving the container the same light scheme keeps the iframe transparent; the button keeps its own dark theme.
+      */}
+      <div ref={buttonRef} className="flex min-h-11 w-full justify-center [color-scheme:light]" />
       <div className="flex items-center gap-3 text-[12.5px] text-subtle">
         <span aria-hidden className="h-px flex-1 bg-border" />
         <span>or</span>
